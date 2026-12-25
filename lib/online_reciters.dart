@@ -11,12 +11,14 @@ class OnlineRecitersCard extends StatefulWidget {
   final bool ar;
   final int surahNumber;
   final Future<void> Function(String url) onPlay;
+  final Future<void> Function(String code)? onRecitationSelected;
 
   const OnlineRecitersCard({
     super.key,
     required this.ar,
     required this.surahNumber,
     required this.onPlay,
+    this.onRecitationSelected,
   });
 
   @override
@@ -138,14 +140,17 @@ class _OnlineRecitersCardState extends State<OnlineRecitersCard> {
           .where((e) => e['code'] is String)
           .toList();
       if (!mounted) return;
+      final firstCode =
+          results.isNotEmpty ? results.first['code'] as String : null;
       setState(() {
         recitations = results;
-        if (results.isNotEmpty) selectedRecitation = results.first['code'] as String;
+        selectedRecitation = firstCode;
         if (results.isEmpty) {
           error = tr('لا توجد روايات متاحة للقارئ ده حاليًا.',
               'No recitations are listed for this reciter.');
         }
       });
+      await widget.onRecitationSelected?.call(firstCode ?? '');
     } catch (_) {
       if (mounted) {
         setState(() => error = tr('تعذر تحميل الروايات المتاحة.',
@@ -291,7 +296,12 @@ class _OnlineRecitersCardState extends State<OnlineRecitersCard> {
                       child: Text((item['name'] ?? item['code']).toString()),
                     ),
                 ],
-                onChanged: (value) => setState(() => selectedRecitation = value),
+                onChanged: (value) async {
+                  setState(() => selectedRecitation = value);
+                  if (value != null) {
+                    await widget.onRecitationSelected?.call(value);
+                  }
+                },
               ),
               FilledButton.icon(
                 onPressed: playing ? null : playSelected,
