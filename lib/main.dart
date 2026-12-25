@@ -17,6 +17,7 @@ import 'store.dart';
 import 'alerts.dart';
 import 'voices.dart';
 import 'quran_screen.dart';
+import 'quran.dart' show dayKey;
 import 'azkar.dart';
 import 'tools.dart';
 import 'calendar.dart';
@@ -1416,6 +1417,7 @@ class DailyWirdCard extends StatefulWidget {
 class _DailyWirdCardState extends State<DailyWirdCard> {
   int lastPage = 1;
   int pagesRead = 0;
+  Set<int> pagesReadToday = {};
   int? planFirst;
   int? planLast;
   bool loading = true;
@@ -1436,7 +1438,10 @@ class _DailyWirdCardState extends State<DailyWirdCard> {
         final pages = data['readPages'];
         if (pages is Map) {
           final values = pages[today];
-          if (values is List) pagesRead = values.toSet().length;
+          if (values is List) {
+            pagesReadToday = values.whereType<int>().toSet();
+            pagesRead = pagesReadToday.length;
+          }
         }
         final startText = data['planStart'] as String?;
         final days = data['planDays'] as int? ?? 30;
@@ -1466,8 +1471,11 @@ class _DailyWirdCardState extends State<DailyWirdCard> {
     final scheme = Theme.of(context).colorScheme;
     final hasPlan = planFirst != null && planLast != null;
     final target = hasPlan ? planLast! - planFirst! + 1 : 0;
+    final plannedPagesRead = hasPlan
+        ? pagesReadToday.where((page) => page >= planFirst! && page <= planLast!).length
+        : 0;
     final progress = hasPlan && target > 0
-        ? (pagesRead / target).clamp(0.0, 1.0).toDouble()
+        ? (plannedPagesRead / target).clamp(0.0, 1.0).toDouble()
         : 0.0;
     return Card(
       margin: EdgeInsets.zero,
@@ -1520,7 +1528,7 @@ class _DailyWirdCardState extends State<DailyWirdCard> {
                       Text(ar
                           ? 'ورد الختمة اليوم: $planFirst – $planLast'
                           : 'Today’s plan: $planFirst – $planLast'),
-                      Text('$pagesRead/$target'),
+                      Text('$plannedPagesRead/$target'),
                     ],
                   ),
                   const SizedBox(height: 6),
@@ -1542,7 +1550,7 @@ class _DailyWirdCardState extends State<DailyWirdCard> {
               const SizedBox(height: 8),
               Align(
                 alignment:
-                    ar ? AlignmentDirectional.centerStart : AlignmentDirectional.centerStart,
+                    AlignmentDirectional.centerStart,
                 child: Text(
                   ar ? 'افتح المصحف' : 'Open Quran',
                   style: TextStyle(
