@@ -600,7 +600,7 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
                   builder: (context, positionSnapshot) {
                     final position = positionSnapshot.data ?? Duration.zero;
                     final max = duration.inMilliseconds > 0 ? duration.inMilliseconds.toDouble() : 1.0;
-                    final value = position.inMilliseconds.toDouble().clamp(0.0, max);
+                    final value = position.inMilliseconds.toDouble().clamp(0.0, max).toDouble();
                     return Column(children: [
                       Slider(
                         min: 0,
