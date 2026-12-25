@@ -124,7 +124,7 @@ class _QuranScreenState extends State<QuranScreen> {
                       MaterialPageRoute<void>(
                           builder: (_) => Scaffold(
                               appBar: AppBar(title: Text(tr('إذاعات القرآن', 'Quran radio'))),
-                              body: QuranRadioPage(ar: widget.ar))))),
+                              body: QuranRadioPage(ar: widget.ar)))))),
           Card(
               child: ListTile(
                   leading: const Icon(Icons.calendar_month),
