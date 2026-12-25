@@ -31,7 +31,21 @@ Tafsir Al-Muyassar, King Fahd Glorious Quran Printing Complex, retrieved from Qu
 - https://creativecommons.org/licenses/by-nc-nd/4.0/
 
 ## Audio
-No recordings are bundled. Users must supply recordings or HTTPS manifests they have permission to use. Source and license information is stored with each reciter. Audio downloads happen only on request.
+The first-run audio catalog offers five complete-surah recordings by Aaqib Azeez, hosted on Wikimedia Commons and individually marked CC0 1.0: Al-Fatiha (Murattal), Az-Zalzalah (Murattal), Al-Adiyat (Mujawwad), Al-Fil (Mujawwad), and Al-Ikhlas (Mujawwad). The app streams them on request; users can optionally download a selected surah for offline listening. This is a starter selection, not a complete 114-surah recitation set.
+
+- Reciter category and CC0 statement: https://commons.wikimedia.org/wiki/Category:Recitations_of_the_Qur%27an_by_Aaqib_Azeez
+- Al-Fatiha: https://commons.wikimedia.org/wiki/File:Chapter_1,_Al-Fatiha_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3
+- Az-Zalzalah: https://commons.wikimedia.org/wiki/File:Chapter_99,_Al-Zalzalah_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3
+- Al-Adiyat: https://commons.wikimedia.org/wiki/File:Chapter_100,_Surah_Al-Adiyat_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3
+- Al-Fil: https://commons.wikimedia.org/wiki/File:Chapter_105,_Surah_Al-Fil_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3
+- Al-Ikhlas: https://commons.wikimedia.org/wiki/File:Chapter_112,_Al-Ikhlas_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3
+
+Android also offers two optional CC0 adhan recordings, downloaded only after the user selects them in the adhan sound library:
+
+- Adhan.ogg, 42 seconds, author Aishatu98: https://commons.wikimedia.org/wiki/File:Adhan.ogg
+- Beautiful_adhan.ogg, 2 minutes 34 seconds, author Adam-synagda: https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg
+
+The recordings are not embedded in the APK. The app downloads them from Wikimedia Commons when requested. On iOS, users may import a compatible PCM WAV notification sound shorter than 30 seconds.
 
 
 ## Adhkar and hadith
