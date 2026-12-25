@@ -3,6 +3,7 @@ import 'package:html/parser.dart' as html;
 import 'quran.dart';
 import 'store.dart';
 import 'quran_audio.dart';
+import 'quran_radio.dart';
 
 class QuranScreen extends StatefulWidget {
   final LocalStore store;
@@ -113,6 +114,17 @@ class _QuranScreenState extends State<QuranScreen> {
                 icon: const Icon(Icons.headphones),
                 label: Text(tr('مكتبة التلاوات', 'Recitations'))),
           ]),
+          Card(
+              child: ListTile(
+                  leading: const Icon(Icons.radio),
+                  title: Text(tr('إذاعات القرآن المباشرة', 'Live Quran radio')),
+                  subtitle: Text(tr('استمع إلى المحطات المتاحة عبر الإنترنت', 'Listen to available online stations')),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                          builder: (_) => Scaffold(
+                              appBar: AppBar(title: Text(tr('إذاعات القرآن', 'Quran radio'))),
+                              body: QuranRadioPage(ar: widget.ar))))),
           Card(
               child: ListTile(
                   leading: const Icon(Icons.calendar_month),
