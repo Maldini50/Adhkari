@@ -405,14 +405,493 @@ class QuranAudioPlayer {
         await player.setFilePath(file);
       } else {
         final url = r.urls[a.key];
-        if (url == null || Uri.parse(url).scheme != 'https') return false;
-        await player.setUrl(url);
+        if (url != null && Uri.tryParse(url)?.scheme == 'https') {
+          await player.setUrl(url);
+        } else {
+          return await _playOnlineAyah(a);
+        }
       }
       await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
       unawaited(player.play().catchError((Object _) {}));
       return true;
     } catch (_) {
       return false;
+    }
+  }
+
+  /// Plays the selected online recitation's single-ayah clip.
+  /// The recitation code is persisted by the reciter catalogue so the
+  /// mushaf and the audio library always use the same selected recitation.
+  Future<bool> _playOnlineAyah(Ayah ayah) async {
+    final code = (await store.readSection('onlineRecitation'))?.trim();
+    if (code == null ||
+        !RegExp(r'^[a-z0-9-]+/r[0-9]+
+    try {
+      final catalog = AudioCatalog(store);
+      await catalog.load();
+      final localFile = await catalog.localSurah(reciter, surah);
+      if (localFile != null) {
+        await player.setFilePath(localFile);
+        await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
+        unawaited(player.play().catchError((Object _) {}));
+        return true;
+      }
+      final fullSurahUrl = reciter.surahUrls['$surah'];
+      if (fullSurahUrl != null) {
+        final uri = Uri.tryParse(fullSurahUrl);
+        if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) return false;
+        await player.setUrl(fullSurahUrl);
+        await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
+        unawaited(player.play().catchError((Object _) {}));
+        return true;
+      }
+      final sources = <AudioSource>[];
+      for (int verse = 1; verse <= verseCount; verse++) {
+        final key = '$surah:$verse';
+        final file = await catalog.local(reciter, key);
+        if (file != null) {
+          sources.add(AudioSource.file(file));
+          continue;
+        }
+        final url = reciter.urls[key];
+        if (url == null) continue;
+        final uri = Uri.tryParse(url);
+        if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) continue;
+        sources.add(AudioSource.uri(uri));
+      }
+      if (sources.isEmpty) return false;
+      await player.setAudioSources(sources);
+      await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
+      unawaited(player.play().catchError((Object _) {}));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> playRemote(String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+      throw const FormatException('Invalid audio URL');
+    }
+    await player.setAudioSource(AudioSource.uri(uri));
+    await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
+    unawaited(player.play().catchError((Object _) {}));
+  }
+
+  Future<void> repeat() async {
+    looping = !looping;
+    await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
+  }
+
+  Future<void> stop() async {
+    looping = false;
+    await player.stop();
+  }
+
+  void dispose() {
+    player.dispose();
+  }
+}
+
+class QuranAudioPage extends StatefulWidget {
+  final bool ar;
+  final LocalStore store;
+  final QuranCorpus corpus;
+  const QuranAudioPage(
+      {super.key, required this.ar, required this.store, required this.corpus});
+  @override
+  State<QuranAudioPage> createState() => _QuranAudioPageState();
+}
+
+class _QuranAudioPageState extends State<QuranAudioPage> {
+  late final AudioCatalog cat = AudioCatalog(widget.store);
+  late final Future<void> loaded = cat.load();
+  late final QuranAudioPlayer audio = QuranAudioPlayer(widget.store);
+  final search = TextEditingController();
+  String filter = '';
+  int selectedSurah = 1;
+  String tr(String a, String e) => widget.ar ? a : e;
+  @override
+  void dispose() {
+    search.dispose();
+    audio.dispose();
+    super.dispose();
+  }
+  void msg(String s) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s)));
+    }
+  }
+
+  Future<void> add(bool manifest) async {
+    final confirm = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+                title: Text(tr('حقوق التسجيل', 'Recording rights')),
+                content: Text(tr(
+                    'أؤكد أن لدي حق استخدام هذه التسجيلات وروابطها.',
+                    'I confirm I have permission to use these recordings and links.')),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(ctx, false),
+                      child: Text(tr('إلغاء', 'Cancel'))),
+                  TextButton(
+                      onPressed: () => Navigator.pop(ctx, true),
+                      child: Text(tr('متابعة', 'Continue')))
+                ]));
+    if (confirm != true || !mounted) return;
+    try {
+      if (manifest) {
+        await cat.importManifest(widget.corpus);
+      } else {
+        final ctl = TextEditingController();
+        final name = await showDialog<String>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+                    title: Text(tr('اسم القارئ', 'Reciter name')),
+                    content: TextField(controller: ctl),
+                    actions: [
+                      TextButton(
+                          onPressed: () => Navigator.pop(ctx, ctl.text.trim()),
+                          child: Text(tr('اختيار الملفات', 'Choose files')))
+                    ]));
+        ctl.dispose();
+        if (name == null || name.isEmpty) return;
+        await cat.importFiles(widget.corpus, name);
+      }
+      if (mounted) setState(() {});
+    } catch (_) {
+      msg(tr('تعذر الاستيراد. تحقق من صيغة الملفات والمراجع.',
+          'Import failed. Check file format and references.'));
+    }
+  }
+
+  Future<void> downloadSurah(Reciter reciter) async {
+    if (reciter.urls.isEmpty) {
+      msg(tr('هذا القارئ لا يحتوي على روابط تنزيل.', 'This reciter has no downloadable links.'));
+      return;
+    }
+    int selected = 1;
+    int completed = 0;
+    int missing = 0;
+    bool running = false;
+    bool finished = false;
+    bool cancelRequested = false;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, update) {
+          final surah = widget.corpus.surahs[selected - 1];
+          final already = List.generate(surah.count, (i) => '${selected}:${i + 1}')
+              .where((key) => reciter.files.containsKey(key)).length;
+          return AlertDialog(
+            title: Text(tr('تنزيل سورة للاستماع دون إنترنت', 'Download a surah for offline listening')),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                DropdownButton<int>(
+                  isExpanded: true,
+                  value: selected,
+                  items: [
+                    for (final item in widget.corpus.surahs)
+                      DropdownMenuItem(
+                        value: item.number,
+                        child: Text('${item.number}. ${widget.ar ? item.name : item.english}'),
+                      ),
+                  ],
+                  onChanged: running || finished ? null : (v) => update(() => selected = v ?? 1),
+                ),
+                Text(tr('المحفوظ بالفعل: ', 'Already saved: ') + '$already / ${surah.count}'),
+                if (running || finished) ...[
+                  const SizedBox(height: 12),
+                  LinearProgressIndicator(value: surah.count == 0 ? 0 : completed / surah.count),
+                  const SizedBox(height: 8),
+                  Text('$completed / ${surah.count}' + (missing > 0 ? ' · ' + tr('روابط ناقصة: ', 'Missing links: ') + '$missing' : '')),
+                ],
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: running
+                    ? () => update(() => cancelRequested = true)
+                    : () => Navigator.pop(dialogContext),
+                child: Text(running
+                    ? tr('إيقاف التنزيل', 'Stop download')
+                    : finished
+                        ? tr('إغلاق', 'Close')
+                        : tr('إلغاء', 'Cancel')),
+              ),
+              FilledButton(
+                onPressed: running || finished ? null : () async {
+                  update(() { running = true; completed = 0; missing = 0; cancelRequested = false; });
+                  for (int verse = 1; verse <= surah.count && !cancelRequested; verse++) {
+                    final key = '$selected:$verse';
+                    if (reciter.files.containsKey(key)) {
+                      completed++;
+                    } else if (!reciter.urls.containsKey(key)) {
+                      missing++;
+                      completed++;
+                    } else {
+                      try {
+                        await cat.download(reciter, key);
+                      } catch (_) {
+                        missing++;
+                      }
+                      completed++;
+                    }
+                    update(() {});
+                  }
+                  update(() { running = false; finished = true; });
+                  if (mounted) setState(() {});
+                },
+                child: Text(tr('تنزيل', 'Download')),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> clearOffline(Reciter reciter) async {
+    for (final key in [...reciter.urls.keys, ...reciter.surahUrls.keys.map((k) => 'surah:$k')]) {
+      final file = reciter.files.remove(key);
+      if (file == null || path.basename(file) != file) continue;
+      final target = File(path.join((await cat.directory(reciter.id)).path, file));
+      if (await target.exists()) await target.delete();
+    }
+    await cat.save();
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+      appBar: AppBar(title: Text(tr('مكتبة التلاوات', 'Recitation library'))),
+      body: FutureBuilder<void>(
+          future: loaded,
+          builder: (_, snap) {
+            if (snap.connectionState != ConnectionState.done) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            final visible = cat.reciters.where((r) =>
+                r.name.toLowerCase().contains(filter.toLowerCase()) ||
+                r.source.toLowerCase().contains(filter.toLowerCase())).toList();
+            return ListView(padding: const EdgeInsets.all(16), children: [
+              Text(tr(
+                  'أضف ملفات مسموحًا بها باسم 001001.mp3 لكل آية، أو استورد ملف روابط JSON موثقًا.',
+                  'Add authorized per-verse files named 001001.mp3, or import a documented JSON link manifest.')),
+              const SizedBox(height: 12),
+              Text(tr('تشغيل سورة كاملة', 'Play a complete surah'),
+                  style: Theme.of(context).textTheme.titleMedium),
+              DropdownButton<int>(
+                isExpanded: true,
+                value: selectedSurah,
+                items: [
+                  for (final item in widget.corpus.surahs)
+                    DropdownMenuItem(
+                      value: item.number,
+                      child: Text('${item.number}. ${widget.ar ? item.name : item.english}'),
+                    ),
+                ],
+                onChanged: (v) => setState(() => selectedSurah = v ?? 1),
+              ),
+              if (cat.current != null)
+                Wrap(spacing: 8, children: [
+                  FilledButton.icon(
+                    onPressed: () async {
+                      final chapter = widget.corpus.surahs[selectedSurah - 1];
+                      final ok = await audio.playSurah(
+                          cat.current!, selectedSurah, chapter.count);
+                      if (!ok) msg(tr('لا توجد آيات صوتية متاحة لهذه السورة. أضف روابط أو ملفات مرخصة أولًا.',
+                          'No audio verses are available for this surah. Add authorized links or files first.'));
+                    },
+                    icon: const Icon(Icons.play_arrow),
+                    label: Text(tr('تشغيل السورة', 'Play surah')),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: audio.stop,
+                    icon: const Icon(Icons.stop),
+                    label: Text(tr('إيقاف', 'Stop')),
+                  ),
+                ]),
+              OnlineRecitersCard(
+                ar: widget.ar,
+                surahNumber: selectedSurah,
+                onPlay: audio.playRemote,
+                onRecitationSelected: (code) =>
+                    widget.store.writeSection('onlineRecitation', code),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: search,
+                decoration: InputDecoration(
+                  labelText: tr('ابحث عن قارئ', 'Search reciters'),
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: filter.isEmpty ? null : IconButton(
+                    onPressed: () {
+                      search.clear();
+                      setState(() => filter = '');
+                    },
+                    icon: const Icon(Icons.clear),
+                  ),
+                ),
+                onChanged: (v) => setState(() => filter = v.trim()),
+              ),
+              OutlinedButton(
+                  onPressed: () => add(false),
+                  child: Text(tr('إضافة ملفات قارئ', 'Add reciter files'))),
+              OutlinedButton(
+                  onPressed: () => add(true),
+                  child:
+                      Text(tr('استيراد روابط قارئ', 'Import reciter links'))),
+              if (cat.current != null && cat.current!.surahUrls.isNotEmpty) ...[
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(tr('مكتبة جاهزة · 105 سورة بتراخيص مفتوحة', 'Starter library · 105 surahs (CC0 / CC BY-SA 4.0)'), style: Theme.of(context).textTheme.titleSmall),
+                        const SizedBox(height: 4),
+                        Text(tr('بصوت عاقب عزيز. الترخيص يختلف حسب السورة: CC0 أو CC BY-SA 4.0. تسجيلات CC BY-SA تُعرض دون تعديل مع نسبها لصاحبها ورابط الترخيص. البث يحتاج إنترنت والتنزيل اختياري. السور 2–7 و9 و71–72 غير متاحة في المجموعة الحالية.', 'Recited by Aaqib Azeez. License varies by surah: CC0 or CC BY-SA 4.0. CC BY-SA recordings are provided unmodified with attribution and a license link. Streaming needs internet; downloads are optional. Surahs 2–7, 9, 71 and 72 are not in this starter set.'), style: Theme.of(context).textTheme.bodySmall),
+                        Text('${tr("ترخيص السورة المحددة: ", "Selected surah license: ")}${cat.current!.surahLicenses["$selectedSurah"] ?? "CC0 1.0"}', style: Theme.of(context).textTheme.bodySmall),
+                        Text('Attribution: Aaqib Azeez / Atcovi · CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/', style: Theme.of(context).textTheme.bodySmall),
+                        TextButton(
+                          onPressed: cat.current!.surahUrls.containsKey('$selectedSurah')
+                              ? () async {
+                                  try {
+                                    await cat.downloadSurah(cat.current!, selectedSurah);
+                                    if (mounted) { setState(() {}); msg(tr('تم حفظ السورة على الجهاز.', 'Surah saved on this device.')); }
+                                  } catch (_) { msg(tr('تعذر تنزيل السورة. تحقق من اتصال الإنترنت.', 'Could not download the surah. Check your connection.')); }
+                                }
+                              : null,
+                          child: Text(tr('تنزيل السورة المحددة دون إنترنت', 'Download selected surah for offline use')),
+                        ),
+                        Text(tr('ملفات محفوظة: ', 'Saved files: ') + cat.current!.files.length.toString()),
+                        TextButton.icon(
+                          onPressed: cat.current!.files.keys.any((k) => k.startsWith('surah:')) ? () async { await clearOffline(cat.current!); } : null,
+                          icon: const Icon(Icons.delete_sweep_outlined),
+                          label: Text(tr('مسح تنزيلات السور', 'Clear surah downloads')),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+              if (cat.current != null && cat.current!.urls.isNotEmpty) ...[
+                OutlinedButton.icon(
+                  onPressed: () => downloadSurah(cat.current!),
+                  icon: const Icon(Icons.download_for_offline_outlined),
+                  label: Text(tr('تنزيل سورة للقارئ المحدد', 'Download a surah for selected reciter')),
+                ),
+                Text(
+                  tr('المحفوظ دون إنترنت: ', 'Saved offline: ') +
+                      cat.current!.files.length.toString(),
+                  textAlign: TextAlign.center,
+                ),
+                TextButton.icon(
+                  onPressed: cat.current!.files.isEmpty
+                      ? null
+                      : () async => clearOffline(cat.current!),
+                  icon: const Icon(Icons.delete_sweep_outlined),
+                  label: Text(tr('مسح التنزيلات فقط', 'Clear downloads only')),
+                ),
+              ],
+              if (visible.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(tr('لا يوجد قراء مطابقون. أضف قارئًا من الملفات أو الروابط المصرح بها.',
+                      'No matching reciters. Add a reciter from authorized files or links.')),
+                ),
+              for (final r in visible)
+                RadioListTile<String>(
+                    value: r.id,
+                    groupValue: cat.active,
+                    title: Text(r.name),
+                    subtitle: Text('${r.source} · ${r.license}'),
+                    onChanged: (v) async {
+                      cat.active = v;
+                      await cat.save();
+                      if (mounted) setState(() {});
+                    },
+                    secondary: IconButton(
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: () async {
+                          final yes = await showDialog<bool>(
+                              context: context,
+                              builder: (ctx) => AlertDialog(
+                                      title: Text(tr('حذف القارئ وملفاته؟',
+                                          'Delete reciter and files?')),
+                                      actions: [
+                                        TextButton(
+                                            onPressed: () =>
+                                                Navigator.pop(ctx, false),
+                                            child: Text(tr('إلغاء', 'Cancel'))),
+                                        TextButton(
+                                            onPressed: () =>
+                                                Navigator.pop(ctx, true),
+                                            child: Text(tr('حذف', 'Delete')))
+                                      ]));
+                          if (yes == true) {
+                            await cat.remove(r);
+                            if (mounted) setState(() {});
+                          }
+                        })),
+            ]);
+          }));
+}
+).hasMatch(code)) {
+      return false;
+    }
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 15);
+    try {
+      final uri = Uri.https(
+        'api.mp3quran.net',
+        '/v4/recitations/$code/surahs/${ayah.surah}/clip',
+        {'ayah': ayah.aya.toString()},
+      );
+      for (var attempt = 0; attempt < 4; attempt++) {
+        final request = await client.getUrl(uri);
+        request.followRedirects = false;
+        final response =
+            await request.close().timeout(const Duration(seconds: 25));
+        if (response.statusCode == HttpStatus.found ||
+            response.statusCode == HttpStatus.movedTemporarily) {
+          final location = response.headers.value(HttpHeaders.locationHeader);
+          await response.drain<void>();
+          if (location == null) return false;
+          final audioUri = uri.resolve(location);
+          if (audioUri.scheme != 'https' ||
+              (audioUri.host != 'cdn.mp3quran.net' &&
+                  audioUri.host != 'api.mp3quran.net')) {
+            return false;
+          }
+          await player.setUrl(audioUri.toString());
+          await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
+          unawaited(player.play().catchError((Object _) {}));
+          return true;
+        }
+        if (response.statusCode == HttpStatus.accepted && attempt < 3) {
+          final seconds = int.tryParse(
+                  response.headers.value(HttpHeaders.retryAfterHeader) ?? '') ??
+              2;
+          await response.drain<void>();
+          await Future<void>.delayed(
+              Duration(seconds: seconds.clamp(1, 10)));
+          continue;
+        }
+        await response.drain<void>();
+        return false;
+      }
+      return false;
+    } catch (_) {
+      return false;
+    } finally {
+      client.close(force: true);
     }
   }
 
