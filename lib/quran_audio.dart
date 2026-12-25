@@ -11,8 +11,9 @@ import 'store.dart';
 
 class Reciter {
   final String id, name, source, license;
-  final Map<String, String> urls, files, surahUrls;
-  Reciter(this.id, this.name, this.source, this.license, this.urls, this.files, [this.surahUrls = const {}]);
+  final Map<String, String> urls, files, surahUrls, surahLicenses;
+  Reciter(this.id, this.name, this.source, this.license, this.urls, this.files,
+      [this.surahUrls = const {}, this.surahLicenses = const {}]);
   factory Reciter.fromJson(Map<String, dynamic> j) => Reciter(
       j['id'],
       j['name'],
@@ -20,7 +21,8 @@ class Reciter {
       j['license'],
       Map<String, String>.from(j['urls'] ?? {}),
       Map<String, String>.from(j['files'] ?? {}),
-      Map<String, String>.from(j['surahUrls'] ?? {}));
+      Map<String, String>.from(j['surahUrls'] ?? {}),
+      Map<String, String>.from(j['surahLicenses'] ?? {}));
   Map<String, dynamic> toJson() => {
         'id': id,
         'name': name,
@@ -28,7 +30,8 @@ class Reciter {
         'license': license,
         'urls': urls,
         'files': files,
-        'surahUrls': surahUrls
+        'surahUrls': surahUrls,
+        'surahLicenses': surahLicenses
       };
 }
 
@@ -59,7 +62,7 @@ class AudioCatalog {
         '900001',
         'عاقب عزيز · تلاوات مرَتَّلة',
         'Wikimedia Commons',
-        'CC0 1.0 · Public Domain',
+        'CC0 1.0 / CC BY-SA 4.0 · per surah',
         {},
         {},
         {
@@ -168,6 +171,12 @@ class AudioCatalog {
           '112': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 112, Al-Ikhlas (Murattal) - Recitation of the Holy Qur'an.mp3")}',
           '113': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 113, Al-Falaq (Murattal) - Recitation of the Holy Qur'an.mp3")}',
           '114': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 114, Al-Nas (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+        },
+        {
+          for (final n in ['52', '63', '64', '70', '75', '76', '78', '79',
+            '80', '81', '82', '85', '93', '95', '96', '97', '98', '99',
+            '100', '101', '102', '112'])
+            n: 'CC BY-SA 4.0',
         },
       );
 
@@ -717,9 +726,10 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(tr('مكتبة جاهزة · 105 سور مرخصة CC0', 'Starter library · 105 CC0-licensed surahs'), style: Theme.of(context).textTheme.titleSmall),
+                        Text(tr('مكتبة جاهزة · 105 سورة بتراخيص مفتوحة', 'Starter library · 105 surahs (CC0 / CC BY-SA 4.0)'), style: Theme.of(context).textTheme.titleSmall),
                         const SizedBox(height: 4),
-                        Text(tr('بصوت عاقب عزيز من ويكيميديا. البث يحتاج إنترنت، والتنزيل اختياري. السور 2–7 و9 و71–72 غير متاحة في هذه المجموعة بسبب أحجام/صيغ الملفات.', 'Recited by Aaqib Azeez on Wikimedia. Streaming needs internet; downloads are optional. Surahs 2–7, 9, 71 and 72 are not in this starter set because of source file size/format.'), style: Theme.of(context).textTheme.bodySmall),
+                        Text(tr('بصوت عاقب عزيز. الترخيص يختلف حسب السورة: CC0 أو CC BY-SA 4.0. تسجيلات CC BY-SA تُعرض دون تعديل مع نسبها لصاحبها ورابط الترخيص. البث يحتاج إنترنت والتنزيل اختياري. السور 2–7 و9 و71–72 غير متاحة في المجموعة الحالية.', 'Recited by Aaqib Azeez. License varies by surah: CC0 or CC BY-SA 4.0. CC BY-SA recordings are provided unmodified with attribution and a license link. Streaming needs internet; downloads are optional. Surahs 2–7, 9, 71 and 72 are not in this starter set.'), style: Theme.of(context).textTheme.bodySmall),
+                        Text('\${tr("ترخيص السورة المحددة: ", "Selected surah license: ")}\${cat.current!.surahLicenses["$selectedSurah"] ?? "CC0 1.0"}', style: Theme.of(context).textTheme.bodySmall),
                         TextButton(
                           onPressed: cat.current!.surahUrls.containsKey('$selectedSurah')
                               ? () async {
