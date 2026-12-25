@@ -5,6 +5,15 @@ import 'store.dart';
 import 'quran_audio.dart';
 import 'quran_radio.dart';
 
+/// Parses Arabic-Indic and Western page numbers and rejects pages outside
+/// the printed Madinah mushaf range.
+int? parseQuranPage(String input) {
+  final normalized = input.trim().replaceAllMapped(
+      RegExp(r'[٠-٩]'), (match) => '٠١٢٣٤٥٦٧٨٩'.indexOf(match[0]!).toString());
+  final page = int.tryParse(normalized);
+  return page != null && page >= 1 && page <= 604 ? page : null;
+}
+
 class QuranScreen extends StatefulWidget {
   final LocalStore store;
   final bool ar;
@@ -436,19 +445,38 @@ class _QuranReaderState extends State<QuranReader> {
                         final p = await showDialog<int>(
                             context: context,
                             builder: (ctx) => AlertDialog(
-                                    title:
-                                        Text(tr('رقم الصفحة', 'Page number')),
+                                    title: Text(tr(
+                                        'الانتقال إلى صفحة (١–٦٠٤)',
+                                        'Go to page (1–604)')),
                                     content: TextField(
                                         controller: ctl,
-                                        keyboardType: TextInputType.number),
+                                        autofocus: true,
+                                        keyboardType: TextInputType.number,
+                                        decoration: InputDecoration(
+                                            hintText:
+                                                tr('رقم الصفحة', 'Page number')),
+                                        onSubmitted: (_) => Navigator.pop(
+                                            ctx, parseQuranPage(ctl.text))),
                                     actions: [
                                       TextButton(
+                                          onPressed: () =>
+                                              Navigator.pop(ctx),
+                                          child: Text(tr('إلغاء', 'Cancel'))),
+                                      FilledButton(
                                           onPressed: () => Navigator.pop(
-                                              ctx, int.tryParse(ctl.text)),
+                                              ctx, parseQuranPage(ctl.text)),
                                           child: Text(tr('انتقال', 'Go')))
                                     ]));
                         ctl.dispose();
-                        if (p != null) changePage(p);
+                        if (p != null) {
+                          changePage(p);
+                        } else if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                  content: Text(tr(
+                                      'اكتب رقم صفحة صحيح من ١ إلى ٦٠٤',
+                                      'Enter a valid page from 1 to 604'))));
+                        }
                       },
                       child: Text('$page / 604')),
                   TextButton(
