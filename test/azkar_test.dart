@@ -56,6 +56,8 @@ void main() {
     expect(cleared.contains(items.first), isFalse);
   });
   testWidgets('morning list displays and counts', (tester) async {
+    // Load the bundled asset outside the widget-test fake async zone.
+    final testItems = await loadAzkar();
     await tester.pumpWidget(MaterialApp(
         home: Scaffold(
             body: AzkarScreen(
@@ -63,7 +65,8 @@ void main() {
                 settings: Settings(),
                 alerts: Alerts(),
                 ar: false,
-                onSettingsChanged: () async {}))));
+                onSettingsChanged: () async {},
+                loadItems: () async => testItems))));
     // Flush the FutureBuilder's asynchronous storage and asset-loading futures.
     for (var i = 0; i < 20 && find.text('Morning adhkar').evaluate().isEmpty; i++) {
       await tester.pump(const Duration(milliseconds: 100));
