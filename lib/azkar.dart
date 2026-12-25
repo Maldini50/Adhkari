@@ -28,6 +28,30 @@ Future<List<Dhikr>> loadAzkar() async {
   return (jsonDecode(raw) as List).map((e) => Dhikr.fromJson(e)).toList();
 }
 
+class AzkarFavorites {
+  final LocalStore store;
+  final Set<String> keys = {};
+  AzkarFavorites(this.store);
+
+  Future<void> load() async {
+    final raw = await store.readSection('azkarFavorites');
+    if (raw == null) return;
+    final decoded = jsonDecode(raw);
+    if (decoded is List) {
+      keys
+        ..clear()
+        ..addAll(decoded.whereType<String>());
+    }
+  }
+
+  bool contains(Dhikr dhikr) => keys.contains(dhikr.key);
+
+  Future<void> toggle(Dhikr dhikr) async {
+    if (!keys.add(dhikr.key)) keys.remove(dhikr.key);
+    await store.writeSection('azkarFavorites', jsonEncode(keys.toList()));
+  }
+}
+
 class AzkarProgress {
   final LocalStore store;
   Map<String, Map<String, int>> days = {};
@@ -68,9 +92,11 @@ class AzkarScreen extends StatefulWidget {
 
 class _AzkarScreenState extends State<AzkarScreen> {
   late final AzkarProgress progress = AzkarProgress(widget.store);
+  late final AzkarFavorites favorites = AzkarFavorites(widget.store);
   late final Future<List<Dhikr>> future = load();
   String? group;
   int prayer = 0;
+  bool onlyFavorites = false;
 
   String tr(String a, String e) => widget.ar ? a : e;
   String label(String g) => switch (g) {
@@ -81,6 +107,7 @@ class _AzkarScreenState extends State<AzkarScreen> {
       };
   Future<List<Dhikr>> load() async {
     await progress.load();
+    await favorites.load();
     return loadAzkar();
   }
 
@@ -188,12 +215,28 @@ class _AzkarScreenState extends State<AzkarScreen> {
           ]);
         }
         final g = group!;
-        final entries = all.where((d) => d.group == g).toList();
+        final entries = all.where((d) => d.group == g &&
+            (!onlyFavorites || favorites.contains(d))).toList();
         return ListView(padding: const EdgeInsets.all(12), children: [
           TextButton.icon(
               onPressed: () => setState(() => group = null),
               icon: const Icon(Icons.arrow_back),
               label: Text(label(g))),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: FilterChip(
+              selected: onlyFavorites,
+              avatar: const Icon(Icons.favorite, size: 18),
+              label: Text(tr('المفضلة فقط', 'Favorites only')),
+              onSelected: (v) => setState(() => onlyFavorites = v),
+            ),
+          ),
+          if (entries.isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: Text(tr('لا توجد أذكار في هذا العرض. أضف ذكرًا للمفضلة أو أوقف التصفية.',
+                  'No adhkar in this view. Favorite an entry or turn off the filter.')),
+            ),
           if (g == 'after')
             Padding(
                 padding: const EdgeInsets.all(8),
@@ -228,6 +271,24 @@ class _AzkarScreenState extends State<AzkarScreen> {
                     child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          Row(
+                            children: [
+                              Expanded(child: Text(d.title,
+                                  style: Theme.of(context).textTheme.titleSmall)),
+                              IconButton(
+                                tooltip: favorites.contains(d)
+                                    ? tr('إزالة من المفضلة', 'Remove from favorites')
+                                    : tr('إضافة للمفضلة', 'Add to favorites'),
+                                onPressed: () async {
+                                  await favorites.toggle(d);
+                                  if (mounted) setState(() {});
+                                },
+                                icon: Icon(favorites.contains(d)
+                                    ? Icons.favorite
+                                    : Icons.favorite_border),
+                              ),
+                            ],
+                          ),
                           Directionality(
                               textDirection: TextDirection.rtl,
                               child: SelectableText(d.phrase ?? d.narration,
