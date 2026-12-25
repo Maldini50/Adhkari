@@ -983,7 +983,7 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
               const Divider(),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                child: Text(tr('أصوات جاهزة مجانية · CC0', 'Free starter sounds · CC0'),
+                child: Text(tr('مكتبة أذان بتراخيص واضحة', 'Adhan library with clear licenses'),
                     style: Theme.of(ctx).textTheme.titleSmall),
               ),
               ListTile(
@@ -998,10 +998,25 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
                 subtitle: const Text('Wikimedia Commons · CC0 1.0'),
                 onTap: () => downloadStarter('أذان جميل (CC0)', 'Beautiful_adhan.ogg'),
               ),
+              ListTile(
+                leading: const Icon(Icons.cloud_download_outlined),
+                title: const Text('أذان بصوت عاقب عزيز · 1:27 دقيقة'),
+                subtitle: const Text('Atcovi / Aaqib Azeez · Wikimedia Commons · CC0 1.0'),
+                onTap: () => downloadStarter('أذان عاقب عزيز (CC0)', 'The_Adhan_-_Muslim_Call_to_Prayer_-_Aaqib_Azeez.mp3'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.cloud_download_outlined),
+                title: const Text('أذان · 3:03 دقائق'),
+                subtitle: const Text('Andrewler · Wikimedia Commons · CC BY-SA 4.0'),
+                onTap: () => downloadStarter('أذان Andrewler (CC BY-SA 4.0)', 'Azan.ogg'),
+              ),
             ],
             for (final v in s.voices)
               ListTile(
                 title: Text(v.name),
+                subtitle: v.source.isEmpty
+                    ? null
+                    : Text('${v.source} · ${v.license}'),
                 leading: IconButton(
                     icon: const Icon(Icons.play_arrow),
                     onPressed: () async {
