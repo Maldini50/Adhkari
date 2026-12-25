@@ -547,6 +547,8 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
           ],
         ),
         const SizedBox(height: 24),
+        DailyPrayerTracker(store: widget.store, ar: ar),
+        const SizedBox(height: 18),
         Text(tr('مساحتك الإيمانية', 'Your daily worship'),
             style: Theme.of(ui).textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.w800,
@@ -1219,6 +1221,158 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
               ),
             );
           },
+        ),
+      ),
+    );
+  }
+}
+
+
+/// Optional private daily prayer log. It records only the user's own check-ins
+/// on this device; it does not infer or verify whether a prayer was performed.
+class DailyPrayerTracker extends StatefulWidget {
+  final LocalStore store;
+  final bool ar;
+  const DailyPrayerTracker({super.key, required this.store, required this.ar});
+
+  @override
+  State<DailyPrayerTracker> createState() => _DailyPrayerTrackerState();
+}
+
+class _DailyPrayerTrackerState extends State<DailyPrayerTracker> {
+  Map<String, bool> completed = {};
+  bool loading = true;
+  late final String dateKey = _dateKey(DateTime.now());
+
+  String _dateKey(DateTime date) =>
+      '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final raw = await widget.store.readSection('dailyPrayerLog');
+      if (raw != null) {
+        final decoded = jsonDecode(raw) as Map<String, dynamic>;
+        final today = decoded[dateKey];
+        if (today is Map) {
+          completed = {
+            for (final entry in today.entries)
+              if (entry.key is String && entry.value is bool)
+                entry.key as String: entry.value as bool,
+          };
+        }
+      }
+    } catch (_) {
+      // A damaged optional log must never prevent the home screen from opening.
+      completed = {};
+    }
+    if (mounted) setState(() => loading = false);
+  }
+
+  Future<void> _toggle(String key, bool value) async {
+    setState(() => completed[key] = value);
+    try {
+      final raw = await widget.store.readSection('dailyPrayerLog');
+      final all = raw == null
+          ? <String, dynamic>{}
+          : Map<String, dynamic>.from(jsonDecode(raw) as Map);
+      all[dateKey] = Map<String, bool>.from(completed);
+      // Keep a compact rolling history rather than growing forever.
+      final cutoff = DateTime.now().subtract(const Duration(days: 90));
+      all.removeWhere((day, _) {
+        final parsed = DateTime.tryParse(day);
+        return parsed == null || parsed.isBefore(cutoff);
+      });
+      await widget.store.writeSection('dailyPrayerLog', jsonEncode(all));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(widget.ar
+            ? 'تعذر حفظ السجل. حاول مرة أخرى.'
+            : 'Could not save the log. Please try again.'),
+      ));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = widget.ar;
+    final names = ar
+        ? const ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء']
+        : const ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+    const keys = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+    final count = keys.where((key) => completed[key] == true).length;
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      color: scheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: .55)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.checklist_rounded, color: scheme.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    ar ? 'متابعة صلوات اليوم' : 'Today’s prayer log',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                  ),
+                ),
+                Text('$count/5',
+                    style: TextStyle(
+                        color: scheme.primary, fontWeight: FontWeight.w800)),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              ar
+                  ? 'سجل اختياري خاص بك — يُحفظ على جهازك فقط'
+                  : 'An optional private check-in, saved only on this device',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+            ),
+            if (loading)
+              const Padding(
+                padding: EdgeInsets.all(12),
+                child: LinearProgressIndicator(),
+              )
+            else ...[
+              const SizedBox(height: 8),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: LinearProgressIndicator(
+                  value: count / 5,
+                  minHeight: 6,
+                  backgroundColor: scheme.surfaceContainerHighest,
+                ),
+              ),
+              const SizedBox(height: 6),
+              for (int i = 0; i < keys.length; i++)
+                CheckboxListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: Text(names[i]),
+                  value: completed[keys[i]] ?? false,
+                  onChanged: (value) => _toggle(keys[i], value ?? false),
+                ),
+            ],
+          ],
         ),
       ),
     );
