@@ -1,5 +1,6 @@
 import 'dart:async';
-import 'dart:io';\nimport 'dart:ui' show FontFeature;
+import 'dart:io';
+import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
