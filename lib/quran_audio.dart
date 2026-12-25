@@ -303,6 +303,99 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
     }
   }
 
+  Future<void> downloadSurah(Reciter reciter) async {
+    if (reciter.urls.isEmpty) {
+      msg(tr('هذا القارئ لا يحتوي على روابط تنزيل.', 'This reciter has no downloadable links.'));
+      return;
+    }
+    int selected = 1;
+    int completed = 0;
+    int missing = 0;
+    bool running = false;
+    bool finished = false;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, update) {
+          final surah = widget.corpus.surahs[selected - 1];
+          final already = List.generate(surah.count, (i) => '${selected}:${i + 1}')
+              .where((key) => reciter.files.containsKey(key)).length;
+          return AlertDialog(
+            title: Text(tr('تنزيل سورة للاستماع دون إنترنت', 'Download a surah for offline listening')),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                DropdownButton<int>(
+                  isExpanded: true,
+                  value: selected,
+                  items: [
+                    for (final item in widget.corpus.surahs)
+                      DropdownMenuItem(
+                        value: item.number,
+                        child: Text('${item.number}. ${widget.ar ? item.name : item.english}'),
+                      ),
+                  ],
+                  onChanged: running || finished ? null : (v) => update(() => selected = v ?? 1),
+                ),
+                Text(tr('المحفوظ بالفعل: ', 'Already saved: ') + '$already / ${surah.count}'),
+                if (running || finished) ...[
+                  const SizedBox(height: 12),
+                  LinearProgressIndicator(value: surah.count == 0 ? 0 : completed / surah.count),
+                  const SizedBox(height: 8),
+                  Text('$completed / ${surah.count}' + (missing > 0 ? ' · ' + tr('روابط ناقصة: ', 'Missing links: ') + '$missing' : '')),
+                ],
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: running ? null : () => Navigator.pop(dialogContext),
+                child: Text(finished ? tr('إغلاق', 'Close') : tr('إلغاء', 'Cancel')),
+              ),
+              FilledButton(
+                onPressed: running || finished ? null : () async {
+                  update(() { running = true; completed = 0; missing = 0; });
+                  for (int verse = 1; verse <= surah.count; verse++) {
+                    final key = '$selected:$verse';
+                    if (reciter.files.containsKey(key)) {
+                      completed++;
+                    } else if (!reciter.urls.containsKey(key)) {
+                      missing++;
+                      completed++;
+                    } else {
+                      try {
+                        await cat.download(reciter, key);
+                      } catch (_) {
+                        missing++;
+                      }
+                      completed++;
+                    }
+                    update(() {});
+                  }
+                  update(() { running = false; finished = true; });
+                  if (mounted) setState(() {});
+                },
+                child: Text(tr('تنزيل', 'Download')),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> clearOffline(Reciter reciter) async {
+    for (final key in reciter.urls.keys.toList()) {
+      final file = reciter.files.remove(key);
+      if (file == null || path.basename(file) != file) continue;
+      final target = File(path.join((await cat.directory(reciter.id)).path, file));
+      if (await target.exists()) await target.delete();
+    }
+    await cat.save();
+    if (mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
       appBar: AppBar(title: Text(tr('مكتبة التلاوات', 'Recitation library'))),
@@ -323,6 +416,25 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
                   onPressed: () => add(true),
                   child:
                       Text(tr('استيراد روابط قارئ', 'Import reciter links'))),
+              if (cat.current != null && cat.current!.urls.isNotEmpty) ...[
+                OutlinedButton.icon(
+                  onPressed: () => downloadSurah(cat.current!),
+                  icon: const Icon(Icons.download_for_offline_outlined),
+                  label: Text(tr('تنزيل سورة للقارئ المحدد', 'Download a surah for selected reciter')),
+                ),
+                Text(
+                  tr('المحفوظ دون إنترنت: ', 'Saved offline: ') +
+                      cat.current!.files.length.toString(),
+                  textAlign: TextAlign.center,
+                ),
+                TextButton.icon(
+                  onPressed: cat.current!.files.isEmpty
+                      ? null
+                      : () async => clearOffline(cat.current!),
+                  icon: const Icon(Icons.delete_sweep_outlined),
+                  label: Text(tr('مسح التنزيلات فقط', 'Clear downloads only')),
+                ),
+              ],
               for (final r in cat.reciters)
                 RadioListTile<String>(
                     value: r.id,
