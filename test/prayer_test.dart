@@ -20,6 +20,18 @@ void main() {
     expect(t[Salat.fajr]!.location.name, 'Africa/Cairo');
     expect(t[Salat.fajr]!.timeZoneOffset, const Duration(hours: 2));
   });
+  test('Egyptian city list includes regional options with Cairo timezone', () {
+    final egypt = cities.where((city) => city.zone == 'Africa/Cairo').toList();
+    expect(egypt.length, greaterThanOrEqualTo(14));
+    expect(egypt.map((city) => city.en), containsAll([
+      'Tanta', 'Mansoura', 'Port Said', 'Ismailia', 'Suez', 'Faiyum',
+      'Minya', 'Sohag', 'Aswan', 'Hurghada', 'Sharm El Sheikh'
+    ]));
+    for (final city in egypt) {
+      expect(city.lat, inInclusiveRange(22, 32));
+      expect(city.lon, inInclusiveRange(24, 36));
+    }
+  });
   test('per-prayer adjustments are applied independently', () {
     final d = DateTime(2026, 12, 25);
     final a = engine.calculate(
