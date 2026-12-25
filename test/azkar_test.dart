@@ -56,8 +56,11 @@ void main() {
     expect(cleared.contains(items.first), isFalse);
   });
   testWidgets('morning list displays and counts', (tester) async {
-    // Load the bundled asset outside the widget-test fake async zone.
-    final testItems = await loadAzkar();
+    // Read the JSON directly so this widget test does not depend on asset-bundle timing.
+    final raw = jsonDecode(File('assets/azkar/azkar.json').readAsStringSync()) as List;
+    final testItems = raw
+        .map((item) => Dhikr.fromJson(item as Map<String, dynamic>))
+        .toList();
     await tester.pumpWidget(MaterialApp(
         home: Scaffold(
             body: AzkarScreen(
