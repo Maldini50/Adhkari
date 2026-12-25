@@ -74,8 +74,9 @@ void main() {
     for (var i = 0; i < 20 && find.text('Morning adhkar').evaluate().isEmpty; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    expect(find.text('Morning adhkar'), findsOneWidget);
-    await tester.tap(find.text('Morning adhkar'));
+    // The group card and its reminder switch intentionally share this label.
+    expect(find.text('Morning adhkar'), findsNWidgets(2));
+    await tester.tap(find.text('Morning adhkar').first);
     await tester.pump();
     // The first adhkar has a target count of one; wait for its action to render.
     for (var i = 0; i < 20 && find.byIcon(Icons.add).evaluate().isEmpty; i++) {
