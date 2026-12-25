@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:adhkari/quran.dart';
 import 'package:adhkari/quran_audio.dart';
+import 'package:adhkari/quran_screen.dart';
 import 'package:adhkari/store.dart';
 
 void main() {
