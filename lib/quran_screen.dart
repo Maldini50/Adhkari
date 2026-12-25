@@ -246,8 +246,9 @@ class _QuranReaderState extends State<QuranReader> {
     final ok = await audio.play(a);
     if (!ok && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(tr('أضف تلاوة مرخصة من مكتبة التلاوات أولًا.',
-              'Add an authorized recitation in the audio library first.'))));
+          content: Text(tr(
+              'اختار قارئ ورواية من مكتبة القراء، وتأكد من اتصال الإنترنت أو أضف تسجيلًا محليًا مرخصًا.',
+              'Select a reciter and recitation, check your internet connection, or add a licensed local recording.'))));
     }
   }
 
