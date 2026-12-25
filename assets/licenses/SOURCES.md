@@ -31,9 +31,13 @@ Tafsir Al-Muyassar, King Fahd Glorious Quran Printing Complex, retrieved from Qu
 - https://creativecommons.org/licenses/by-nc-nd/4.0/
 
 ## Audio
-The first-run audio catalog offers 105 complete-surah recordings by Aaqib Azeez, hosted on Wikimedia Commons and listed in the reciter's CC0 1.0 category. The app streams recordings on request and offers optional per-surah offline downloads. Surahs 2–7 and 9 are omitted from this starter catalog because the available files are exceptionally large; surahs 71–72 are omitted because the available files are WAV and require a separate compatible download path. This is a single-reciter starter catalog, not a multi-reciter library.
+The first-run audio catalog offers 105 complete-surah recordings by Aaqib Azeez (Wikimedia Commons user Atcovi). The app streams recordings on request and offers optional per-surah offline downloads. Licenses vary by individual file: most are CC0 1.0; these surahs use CC BY-SA 4.0: 52, 63, 64, 70, 75, 76, 78, 79, 80, 81, 82, 85, 93, 95, 96, 97, 98, 99, 100, 101, 102, 108 and 112. For those files, the app displays the per-surah license and identifies the reciter; recordings are streamed/downloaded unmodified. Anyone redistributing a CC BY-SA copy must preserve attribution, link the license, state whether changes were made, and share any adapted version under the same license.
 
-- Reciter category and CC0 statement: https://commons.wikimedia.org/wiki/Category:Recitations_of_the_Qur%27an_by_Aaqib_Azeez
+Surahs 2–7 and 9 are omitted because the available files are exceptionally large; surahs 71–72 are omitted because the available files are WAV and require a separate compatible download path. This is a single-reciter starter catalog, not a multi-reciter library.
+
+- Reciter category and licensing note: https://commons.wikimedia.org/wiki/Category:Recitations_of_the_Qur%27an_by_Aaqib_Azeez
+- Per-file license cross-check and attribution table: https://maqamat.dev/en/credits
+- CC BY-SA 4.0 terms: https://creativecommons.org/licenses/by-sa/4.0/
 
 Android offers two optional CC0 adhan recordings, downloaded only after the user selects them in the adhan sound library:
 
