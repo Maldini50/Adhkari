@@ -64,12 +64,12 @@ void main() {
                 alerts: Alerts(),
                 ar: false,
                 onSettingsChanged: () async {}))));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.text('Morning adhkar').first);
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.byIcon(Icons.add), findsWidgets);
     await tester.tap(find.byIcon(Icons.add).first);
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('1 / 1'), findsOneWidget);
   });
 }
