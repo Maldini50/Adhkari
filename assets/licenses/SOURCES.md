@@ -39,12 +39,20 @@ Surahs 2–7 and 9 are omitted because the available files are exceptionally lar
 - Per-file license cross-check and attribution table: https://maqamat.dev/en/credits
 - CC BY-SA 4.0 terms: https://creativecommons.org/licenses/by-sa/4.0/
 
-Android offers two optional CC0 adhan recordings, downloaded only after the user selects them in the adhan sound library:
+The Quran audio page also provides an online reciter search using the MP3Quran v4 read-only API. Users can search for named reciters (including Al-Minshawi, Al-Hussary, Al-Banna, Yasser Al-Dosari, Hassan Saleh, Maher Al-Muaiqly and Ahmed Al-Ajmi), choose an available recitation, and stream a surah from the provider's CDN. The app does not package or re-host these third-party recordings. The API being free to query does not mean the audio recordings are public domain or freely redistributable; recording rights remain with their respective rights holders and provider terms apply.
 
-- Adhan.ogg, 42 seconds, author Aishatu98: https://commons.wikimedia.org/wiki/File:Adhan.ogg
-- Beautiful_adhan.ogg, 2 minutes 34 seconds, author Adam-synagda: https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg
+- MP3Quran API documentation: https://docs.mp3quran.net/
+- Reciter search and recitation endpoints: https://api.mp3quran.net/v4/reciters and https://api.mp3quran.net/v4/recitations
+- Surah playback endpoint documentation: https://docs.mp3quran.net/play-audio
 
-The recordings are not embedded in the APK. The app downloads them from Wikimedia Commons when requested. On iOS, users may import a compatible PCM WAV notification sound shorter than 30 seconds.
+Android offers optional adhan recordings, downloaded only after the user selects them in the adhan sound library:
+
+- Adhan.ogg, 42 seconds, author Aishatu98, CC0 1.0: https://commons.wikimedia.org/wiki/File:Adhan.ogg
+- Beautiful_adhan.ogg, 2 minutes 34 seconds, author Adam-synagda, CC0 1.0: https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg
+- The_Adhan_-_Muslim_Call_to_Prayer_-_Aaqib_Azeez.mp3, 1 minute 27 seconds, author Atcovi / Aaqib Azeez, CC0 1.0: https://commons.wikimedia.org/wiki/File:The_Adhan_-_Muslim_Call_to_Prayer_-_Aaqib_Azeez.mp3
+- Azan.ogg, 3 minutes 3 seconds, author Andrewler, CC BY-SA 4.0: https://commons.wikimedia.org/wiki/File:Azan.ogg
+
+The CC BY-SA 4.0 recording is distributed unmodified with attribution and a license link. The recordings are not embedded in the APK; Android downloads them from Wikimedia Commons when requested. Each imported or downloaded adhan sound can be previewed and selected independently for each prayer in prayer settings. On iOS, users may import a compatible PCM WAV notification sound shorter than 30 seconds.
 
 ## Adhkar and hadith
 Selected Arabic texts, grades and references are from HadeethEnc.com, accessed through its public API. Each entry preserves the original narration and links to its source. Where a short phrase is shown, it is a verbatim excerpt of the narration. The selection is not a complete edition of Hisn al-Muslim.
