@@ -313,6 +313,7 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
     int missing = 0;
     bool running = false;
     bool finished = false;
+    bool cancelRequested = false;
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
@@ -350,13 +351,19 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
             ),
             actions: [
               TextButton(
-                onPressed: running ? null : () => Navigator.pop(dialogContext),
-                child: Text(finished ? tr('إغلاق', 'Close') : tr('إلغاء', 'Cancel')),
+                onPressed: running
+                    ? () => update(() => cancelRequested = true)
+                    : () => Navigator.pop(dialogContext),
+                child: Text(running
+                    ? tr('إيقاف التنزيل', 'Stop download')
+                    : finished
+                        ? tr('إغلاق', 'Close')
+                        : tr('إلغاء', 'Cancel')),
               ),
               FilledButton(
                 onPressed: running || finished ? null : () async {
-                  update(() { running = true; completed = 0; missing = 0; });
-                  for (int verse = 1; verse <= surah.count; verse++) {
+                  update(() { running = true; completed = 0; missing = 0; cancelRequested = false; });
+                  for (int verse = 1; verse <= surah.count && !cancelRequested; verse++) {
                     final key = '$selected:$verse';
                     if (reciter.files.containsKey(key)) {
                       completed++;
