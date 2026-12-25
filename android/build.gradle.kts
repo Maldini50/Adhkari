@@ -41,10 +41,10 @@ subprojects {
 }
 
 
-// Apply this after each Android library's own build script has configured its
-// Android extension, so plugins such as home_widget cannot reset compileSdk to 35.
-gradle.projectsEvaluated {
-    allprojects {
+// Apply after each Android library's own build script, but before Gradle
+// finalizes Android variants. This lets plugin modules override their SDK safely.
+subprojects {
+    afterEvaluate {
         if (plugins.hasPlugin("com.android.library")) {
             extensions.configure<com.android.build.api.dsl.LibraryExtension> {
                 compileSdk = 37
