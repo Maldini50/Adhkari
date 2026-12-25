@@ -32,6 +32,11 @@ subprojects {
         compilerOptions {
             jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
         }
+        // Some Flutter plugins hard-code Java 11 while compiling Kotlin for JVM 17.
+        // Downgrade target validation to a warning for those third-party modules.
+        jvmTargetValidationMode.set(
+            org.jetbrains.kotlin.gradle.dsl.jvm.JvmTargetValidationMode.WARNING
+        )
     }
 }
 
