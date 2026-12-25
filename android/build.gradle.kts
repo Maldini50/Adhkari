@@ -41,18 +41,6 @@ subprojects {
 }
 
 
-// Apply after each Android library's own build script, but before Gradle
-// finalizes Android variants. This lets plugin modules override their SDK safely.
-subprojects {
-    afterEvaluate {
-        if (plugins.hasPlugin("com.android.library")) {
-            extensions.configure<com.android.build.api.dsl.LibraryExtension> {
-                compileSdk = 37
-            }
-        }
-    }
-}
-
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }
