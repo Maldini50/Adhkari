@@ -41,6 +41,20 @@ void main() {
     final t = Settings()..load(s.toJson());
     expect(t.azkarReminders, s.azkarReminders);
   });
+  test('adhkar favorites persist across reloads', () async {
+    final store = MemoryAzkarStore();
+    final items = await loadAzkar();
+    final favorites = AzkarFavorites(store);
+    await favorites.load();
+    await favorites.toggle(items.first);
+    final restored = AzkarFavorites(store);
+    await restored.load();
+    expect(restored.contains(items.first), isTrue);
+    await restored.toggle(items.first);
+    final cleared = AzkarFavorites(store);
+    await cleared.load();
+    expect(cleared.contains(items.first), isFalse);
+  });
   testWidgets('morning list displays and counts', (tester) async {
     await tester.pumpWidget(MaterialApp(
         home: Scaffold(
