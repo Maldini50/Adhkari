@@ -64,12 +64,20 @@ void main() {
                 alerts: Alerts(),
                 ar: false,
                 onSettingsChanged: () async {}))));
-    await tester.pump(const Duration(seconds: 1));
-    await tester.tap(find.text('Morning adhkar').first);
-    await tester.pump(const Duration(milliseconds: 300));
+    // Flush the FutureBuilder's asynchronous storage and asset-loading futures.
+    for (var i = 0; i < 20 && find.text('Morning adhkar').evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('Morning adhkar'), findsOneWidget);
+    await tester.tap(find.text('Morning adhkar'));
+    await tester.pump();
+    // The first adhkar has a target count of one; wait for its action to render.
+    for (var i = 0; i < 20 && find.byIcon(Icons.add).evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     expect(find.byIcon(Icons.add), findsWidgets);
     await tester.tap(find.byIcon(Icons.add).first);
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump();
     expect(find.text('1 / 1'), findsOneWidget);
   });
 }
