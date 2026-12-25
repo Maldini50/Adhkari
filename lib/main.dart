@@ -549,6 +549,12 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
         ),
         const SizedBox(height: 24),
         DailyPrayerTracker(store: widget.store, ar: ar),
+        const SizedBox(height: 12),
+        DailyWirdCard(
+          store: widget.store,
+          ar: ar,
+          onOpen: () => setState(() => tab = 1),
+        ),
         const SizedBox(height: 18),
         Text(tr('مساحتك الإيمانية', 'Your daily worship'),
             style: Theme.of(ui).textTheme.titleLarge?.copyWith(
@@ -1256,11 +1262,18 @@ class _DailyPrayerTrackerState extends State<DailyPrayerTracker> {
 
   Future<void> _load() async {
     try {
-      final raw = await widget.store.readSection('dailyPrayerLog');
+      final raw = await widget.store.readSection('prayerTracker');
       if (raw != null) {
         final decoded = jsonDecode(raw) as Map<String, dynamic>;
         final today = decoded[dateKey];
-        if (today is Map) {
+        if (today is List) {
+          completed = {
+            for (final key in ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'])
+              key: today.whereType<String>().contains(key),
+          };
+        } else if (today is Map) {
+          // Migrate the short-lived boolean-map format introduced in the first
+          // home-screen tracker build.
           completed = {
             for (final entry in today.entries)
               if (entry.key is String && entry.value is bool)
@@ -1282,7 +1295,10 @@ class _DailyPrayerTrackerState extends State<DailyPrayerTracker> {
       final all = raw == null
           ? <String, dynamic>{}
           : Map<String, dynamic>.from(jsonDecode(raw) as Map);
-      all[dateKey] = Map<String, bool>.from(completed);
+      all[dateKey] = completed.entries
+          .where((entry) => entry.value)
+          .map((entry) => entry.key)
+          .toList();
       // Keep a compact rolling history rather than growing forever.
       final cutoff = DateTime.now().subtract(const Duration(days: 90));
       all.removeWhere((day, _) {
@@ -1374,6 +1390,169 @@ class _DailyPrayerTrackerState extends State<DailyPrayerTracker> {
                 ),
             ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+
+/// Shows the user's saved Quran position and today's page activity.
+class DailyWirdCard extends StatefulWidget {
+  final LocalStore store;
+  final bool ar;
+  final VoidCallback onOpen;
+  const DailyWirdCard({
+    super.key,
+    required this.store,
+    required this.ar,
+    required this.onOpen,
+  });
+
+  @override
+  State<DailyWirdCard> createState() => _DailyWirdCardState();
+}
+
+class _DailyWirdCardState extends State<DailyWirdCard> {
+  int lastPage = 1;
+  int pagesRead = 0;
+  int? planFirst;
+  int? planLast;
+  bool loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final raw = await widget.store.readSection('quran');
+      if (raw != null) {
+        final data = jsonDecode(raw) as Map<String, dynamic>;
+        lastPage = (data['lastPage'] as int? ?? 1).clamp(1, 604);
+        final today = dayKey(DateTime.now());
+        final pages = data['readPages'];
+        if (pages is Map) {
+          final values = pages[today];
+          if (values is List) pagesRead = values.toSet().length;
+        }
+        final startText = data['planStart'] as String?;
+        final days = data['planDays'] as int? ?? 30;
+        if (startText != null && days > 0) {
+          final start = DateTime.tryParse(startText);
+          if (start != null) {
+            final now = DateTime.now();
+            final elapsed = DateTime.utc(now.year, now.month, now.day)
+                .difference(DateTime.utc(start.year, start.month, start.day))
+                .inDays;
+            if (elapsed >= 0 && elapsed < days) {
+              planFirst = (604 * elapsed / days).floor() + 1;
+              planLast = (604 * (elapsed + 1) / days).floor();
+            }
+          }
+        }
+      }
+    } catch (_) {
+      // Keep the home screen usable if optional progress data is malformed.
+    }
+    if (mounted) setState(() => loading = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = widget.ar;
+    final scheme = Theme.of(context).colorScheme;
+    final hasPlan = planFirst != null && planLast != null;
+    final target = hasPlan ? planLast! - planFirst! + 1 : 0;
+    final progress = hasPlan && target > 0
+        ? (pagesRead / target).clamp(0.0, 1.0).toDouble()
+        : 0.0;
+    return Card(
+      margin: EdgeInsets.zero,
+      color: scheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: .55)),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: widget.onOpen,
+        child: Padding(
+          padding: const EdgeInsets.all(15),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(children: [
+                Icon(Icons.menu_book_rounded, color: scheme.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    ar ? 'وردك القرآني' : 'Your Quran reading',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                  ),
+                ),
+                const Icon(Icons.chevron_right),
+              ]),
+              const SizedBox(height: 6),
+              if (loading)
+                const LinearProgressIndicator()
+              else ...[
+                Text(
+                  ar
+                      ? 'آخر موضع: الصفحة $lastPage'
+                      : 'Last position: page $lastPage',
+                ),
+                Text(
+                  ar
+                      ? 'صفحات قرأتها اليوم: $pagesRead'
+                      : 'Pages read today: $pagesRead',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                if (hasPlan) ...[
+                  const SizedBox(height: 10),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(ar
+                          ? 'ورد الختمة اليوم: $planFirst – $planLast'
+                          : 'Today’s plan: $planFirst – $planLast'),
+                      Text('$pagesRead/$target'),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: LinearProgressIndicator(
+                      value: progress,
+                      minHeight: 6,
+                    ),
+                  ),
+                ] else
+                  Text(
+                    ar
+                        ? 'ابدأ خطة ختمة وحدد المدة من قسم القرآن.'
+                        : 'Set a Quran completion plan in the Quran section.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+              ],
+              const SizedBox(height: 8),
+              Align(
+                alignment:
+                    ar ? AlignmentDirectional.centerStart : AlignmentDirectional.centerStart,
+                child: Text(
+                  ar ? 'افتح المصحف' : 'Open Quran',
+                  style: TextStyle(
+                    color: scheme.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
