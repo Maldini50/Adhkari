@@ -729,12 +729,7 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
         String query = '';
         return StatefulBuilder(
           builder: (ctx, update) {
-            final matches = [
-              for (int i = 0; i < cities.length; i++)
-                if (cities[i].ar.toLowerCase().contains(query.trim().toLowerCase()) ||
-                    cities[i].en.toLowerCase().contains(query.trim().toLowerCase()))
-                  i,
-            ];
+            final matches = searchCityIndices(query);
             return SafeArea(
               child: SizedBox(
                 height: MediaQuery.sizeOf(ctx).height * .78,
