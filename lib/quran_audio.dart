@@ -244,7 +244,7 @@ class QuranAudioPlayer {
         sources.add(AudioSource.uri(uri));
       }
       if (sources.isEmpty) return false;
-      await player.setAudioSource(ConcatenatingAudioSource(children: sources));
+      await player.setAudioSources(sources);
       await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
       unawaited(player.play().catchError((Object _) {}));
       return true;
