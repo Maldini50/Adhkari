@@ -7,6 +7,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'quran.dart';
+import 'online_reciters.dart';
 import 'store.dart';
 
 class Reciter {
@@ -459,6 +460,16 @@ class QuranAudioPlayer {
     }
   }
 
+  Future<void> playRemote(String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+      throw const FormatException('Invalid audio URL');
+    }
+    await player.setAudioSource(AudioSource.uri(uri));
+    await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
+    unawaited(player.play().catchError((Object _) {}));
+  }
+
   Future<void> repeat() async {
     looping = !looping;
     await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
@@ -697,6 +708,12 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
                     label: Text(tr('إيقاف', 'Stop')),
                   ),
                 ]),
+              OnlineRecitersCard(
+                ar: widget.ar,
+                surahNumber: selectedSurah,
+                onPlay: audio.playRemote,
+              ),
+              const SizedBox(height: 12),
               TextField(
                 controller: search,
                 decoration: InputDecoration(
