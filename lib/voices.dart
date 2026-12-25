@@ -7,12 +7,23 @@ import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 
 class Voice {
-  final String id, name, extension;
-  const Voice(this.id, this.name, this.extension);
-  Map<String, String> toJson() =>
-      {'id': id, 'name': name, 'extension': extension};
-  factory Voice.fromJson(Map<String, dynamic> j) =>
-      Voice(j['id'], j['name'], j['extension']);
+  final String id, name, extension, source, license;
+  const Voice(this.id, this.name, this.extension,
+      {this.source = '', this.license = ''});
+  Map<String, String> toJson() => {
+        'id': id,
+        'name': name,
+        'extension': extension,
+        'source': source,
+        'license': license,
+      };
+  factory Voice.fromJson(Map<String, dynamic> j) => Voice(
+        j['id'],
+        j['name'],
+        j['extension'],
+        source: j['source'] ?? '',
+        license: j['license'] ?? '',
+      );
 }
 
 class VoiceLibrary {
@@ -88,13 +99,42 @@ class VoiceLibrary {
     if (!Platform.isAndroid) {
       throw UnsupportedError('Bundled starter sounds are Android-only');
     }
-    if (!const {'Adhan.ogg', 'Beautiful_adhan.ogg'}.contains(fileName)) {
+    const recordings = {
+      'Adhan.ogg': {
+        'author': 'Aishatu98',
+        'license': 'CC0 1.0',
+        'extension': 'ogg',
+      },
+      'Beautiful_adhan.ogg': {
+        'author': 'Adam-synagda',
+        'license': 'CC0 1.0',
+        'extension': 'ogg',
+      },
+      'Azan.ogg': {
+        'author': 'Andrewler',
+        'license': 'CC BY-SA 4.0',
+        'extension': 'ogg',
+      },
+      'The_Adhan_-_Muslim_Call_to_Prayer_-_Aaqib_Azeez.mp3': {
+        'author': 'Atcovi / Aaqib Azeez',
+        'license': 'CC0 1.0',
+        'extension': 'mp3',
+      },
+    };
+    final metadata = recordings[fileName];
+    if (metadata == null) {
       throw const FormatException('Unknown licensed recording');
     }
     final id = DateTime.now().microsecondsSinceEpoch.toString();
-    final voice = Voice(id, name, 'ogg');
+    final voice = Voice(
+      id,
+      name,
+      metadata['extension']!,
+      source: 'Wikimedia Commons · ${metadata['author']}',
+      license: metadata['license']!,
+    );
     final uri = Uri.parse(
-        'https://commons.wikimedia.org/wiki/Special:Redirect/file/$fileName');
+        'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent(fileName)}');
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
     File? part;
     try {
