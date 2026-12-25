@@ -859,8 +859,7 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
         request.followRedirects = false;
         final response =
             await request.close().timeout(const Duration(seconds: 25));
-        if (response.statusCode == HttpStatus.found ||
-            response.statusCode == HttpStatus.movedTemporarily) {
+        if (response.statusCode == HttpStatus.found) {
           final location = response.headers.value(HttpHeaders.locationHeader);
           await response.drain<void>();
           if (location == null) return false;
@@ -881,7 +880,7 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
               2;
           await response.drain<void>();
           await Future<void>.delayed(
-              Duration(seconds: seconds.clamp(1, 10)));
+              Duration(seconds: seconds.clamp(1, 10).toInt()));
           continue;
         }
         await response.drain<void>();
