@@ -36,6 +36,9 @@ jobs:
             sleep $((attempt * 20))
           done
 
+      - name: Run automated tests
+        run: flutter test
+
       - name: Build release APK
         run: |
           for attempt in 1 2 3; do
