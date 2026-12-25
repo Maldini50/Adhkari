@@ -23,12 +23,99 @@ import 'prayer_widget.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   tzdata.initializeTimeZones();
-  final store = LocalStore();
-  await store.open();
-  final settings = await store.read();
-  final alerts = Alerts();
-  await alerts.init();
-  runApp(AdhKari(store: store, settings: settings, alerts: alerts));
+  runApp(const StartupApp());
+}
+
+/// Shows a real Flutter loading/error screen while local data is opened.
+/// Notification setup runs in the background so it cannot hold the app on
+/// Android's native launch screen.
+class StartupApp extends StatefulWidget {
+  const StartupApp({super.key});
+
+  @override
+  State<StartupApp> createState() => _StartupAppState();
+}
+
+class _StartupAppState extends State<StartupApp> {
+  late Future<Widget> startup;
+
+  @override
+  void initState() {
+    super.initState();
+    startup = _initialize();
+  }
+
+  Future<Widget> _initialize() async {
+    final store = LocalStore();
+    await store.open().timeout(const Duration(seconds: 20));
+    final settings = await store.read().timeout(const Duration(seconds: 10));
+    final alerts = Alerts();
+
+    // Do not block the first screen on notification plugin initialization.
+    alerts.init().timeout(const Duration(seconds: 10)).catchError((Object _) {});
+    return AdhKari(store: store, settings: settings, alerts: alerts);
+  }
+
+  void retry() {
+    setState(() => startup = _initialize());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<Widget>(
+      future: startup,
+      builder: (context, snapshot) {
+        if (snapshot.hasData) return snapshot.data!;
+        if (snapshot.hasError) {
+          return MaterialApp(
+            debugShowCheckedModeBanner: false,
+            home: Scaffold(
+              backgroundColor: const Color(0xfff7f5ee),
+              body: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.error_outline,
+                          color: Color(0xff123d32), size: 48),
+                      const SizedBox(height: 16),
+                      const Text(
+                        'تعذر تشغيل اذكاري. حاول إعادة المحاولة.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 18),
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton(
+                        onPressed: retry,
+                        child: const Text('إعادة المحاولة'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
+        return MaterialApp(
+          debugShowCheckedModeBanner: false,
+          home: Scaffold(
+            backgroundColor: const Color(0xfff7f5ee),
+            body: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: const [
+                  CircularProgressIndicator(color: Color(0xff123d32)),
+                  SizedBox(height: 18),
+                  Text('جاري تجهيز اذكاري...'),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
 }
 
 class AdhKari extends StatefulWidget {
