@@ -79,13 +79,15 @@ class AzkarScreen extends StatefulWidget {
   final Alerts alerts;
   final bool ar;
   final Future<void> Function() onSettingsChanged;
+  final Future<List<Dhikr>> Function()? loadItems;
   const AzkarScreen(
       {super.key,
       required this.store,
       required this.settings,
       required this.alerts,
       required this.ar,
-      required this.onSettingsChanged});
+      required this.onSettingsChanged,
+      this.loadItems});
   @override
   State<AzkarScreen> createState() => _AzkarScreenState();
 }
@@ -108,7 +110,7 @@ class _AzkarScreenState extends State<AzkarScreen> {
   Future<List<Dhikr>> load() async {
     await progress.load();
     await favorites.load();
-    return loadAzkar();
+    return widget.loadItems?.call() ?? loadAzkar();
   }
 
   String progressKey(Dhikr d) =>
