@@ -36,6 +36,9 @@ jobs:
             sleep $((attempt * 20))
           done
 
+      - name: Analyze Dart and Flutter code
+        run: flutter analyze
+
       - name: Run automated tests
         run: flutter test
 
