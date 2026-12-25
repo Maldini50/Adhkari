@@ -947,6 +947,26 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
           if (ctx.mounted) update(() {});
         }
 
+        Future<void> downloadStarter(String name, String fileName) async {
+          if (s.voices.any((v) => v.name == name)) {
+            message(tr('الصوت موجود بالفعل.', 'This sound is already added.'));
+            return;
+          }
+          try {
+            final voice = await voiceLibrary.downloadCommonsStarter(name, fileName);
+            s.voices.add(voice);
+            await save();
+            if (ctx.mounted) {
+              update(() {});
+              message(tr('تم تنزيل الصوت وإضافته. اختره لكل صلاة من الإعدادات.',
+                  'Sound downloaded. Select it for each prayer in Settings.'));
+            }
+          } catch (_) {
+            message(tr('تعذر تنزيل الصوت. تحقق من الإنترنت وحاول مجددًا.',
+                'Could not download the sound. Check your connection and retry.'));
+          }
+        }
+
         return Scaffold(
           appBar: AppBar(title: Text(tr('أصوات الأذان', 'Adhan sounds'))),
           body: ListView(children: [
@@ -959,6 +979,26 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
                 leading: const Icon(Icons.add),
                 title: Text(tr('إضافة تسجيل', 'Add recording')),
                 onTap: addVoice),
+            if (Platform.isAndroid) ...[
+              const Divider(),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                child: Text(tr('أصوات جاهزة مجانية · CC0', 'Free starter sounds · CC0'),
+                    style: Theme.of(ctx).textTheme.titleSmall),
+              ),
+              ListTile(
+                leading: const Icon(Icons.cloud_download_outlined),
+                title: const Text('أذان قصير · 42 ثانية'),
+                subtitle: const Text('Wikimedia Commons · CC0 1.0'),
+                onTap: () => downloadStarter('أذان قصير (CC0)', 'Adhan.ogg'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.cloud_download_outlined),
+                title: const Text('أذان جميل · 2:34 دقيقة'),
+                subtitle: const Text('Wikimedia Commons · CC0 1.0'),
+                onTap: () => downloadStarter('أذان جميل (CC0)', 'Beautiful_adhan.ogg'),
+              ),
+            ],
             for (final v in s.voices)
               ListTile(
                 title: Text(v.name),
@@ -1292,7 +1332,7 @@ class _DailyPrayerTrackerState extends State<DailyPrayerTracker> {
   Future<void> _toggle(String key, bool value) async {
     setState(() => completed[key] = value);
     try {
-      final raw = await widget.store.readSection('dailyPrayerLog');
+      final raw = await widget.store.readSection('prayerTracker');
       final all = raw == null
           ? <String, dynamic>{}
           : Map<String, dynamic>.from(jsonDecode(raw) as Map);
