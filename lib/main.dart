@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:io';
+import 'dart:io';\nimport 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -202,7 +202,7 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
       PrayerEngine().calculate(d, s.city, s.method, s.madhab, s.offsets);
   @override
   Widget build(BuildContext context) {
-    const green = Color(0xff123d32), gold = Color(0xffc5a55a);
+    const green = Color(0xff173f36), gold = Color(0xffc8a968);
     ThemeData theme(Brightness b) => ThemeData(
           useMaterial3: true,
           fontFamily: 'NotoSansArabic',
@@ -306,105 +306,349 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
     final diff = target.difference(n);
     final countdown =
         '${diff.inHours.toString().padLeft(2, '0')}:${(diff.inMinutes % 60).toString().padLeft(2, '0')}:${(diff.inSeconds % 60).toString().padLeft(2, '0')}';
+    final hijri = HijriDate.fromGregorian(n, adjustment: s.hijriAdjustment);
+    final hijriLabel =
+        '${hijri.day} ${(ar ? hijriMonthsAr : hijriMonthsEn)[hijri.month - 1]} ${hijri.year}';
+    final width = MediaQuery.sizeOf(ui).width;
+    final tileWidth = (width - 44) / 2;
+    const ink = Color(0xff173f36);
+    const gold = Color(0xffc8a968);
+    const muted = Color(0xff73827a);
+
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
       children: [
         Row(
           children: [
-            const Icon(Icons.location_on_outlined),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(cityName, style: Theme.of(ui).textTheme.titleLarge),
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: Theme.of(ui).colorScheme.secondaryContainer,
+                borderRadius: BorderRadius.circular(15),
+              ),
+              child: Icon(Icons.location_on_outlined,
+                  color: Theme.of(ui).colorScheme.primary),
             ),
-            TextButton(
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(cityName,
+                      style: Theme.of(ui).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          )),
+                  Text(
+                    MaterialLocalizations.of(ui).formatFullDate(n),
+                    style: Theme.of(ui)
+                        .textTheme
+                        .bodySmall
+                        ?.copyWith(color: muted),
+                  ),
+                ],
+              ),
+            ),
+            TextButton.icon(
               onPressed: cityPicker,
-              child: Text(tr('تغيير', 'Change')),
+              icon: const Icon(Icons.edit_location_alt_outlined, size: 18),
+              label: Text(tr('تغيير', 'Change')),
             ),
           ],
         ),
-        Text(MaterialLocalizations.of(ui).formatFullDate(n)),
-        Text(() {
-          final h = HijriDate.fromGregorian(n, adjustment: s.hijriAdjustment);
-          return '${h.day} ${(ar ? hijriMonthsAr : hijriMonthsEn)[h.month - 1]} ${h.year}';
-        }()),
-        const SizedBox(height: 16),
+        const SizedBox(height: 18),
         Container(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
           decoration: BoxDecoration(
-            color: const Color(0xff123d32),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: const Color(0xffc5a55a), width: 1.5),
+            gradient: const LinearGradient(
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+              colors: [Color(0xff205448), Color(0xff102f29)],
+            ),
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: gold.withValues(alpha: .65)),
+            boxShadow: [
+              BoxShadow(
+                color: ink.withValues(alpha: .16),
+                blurRadius: 22,
+                offset: const Offset(0, 10),
+              ),
+            ],
           ),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Icon(Icons.access_time, color: Color(0xffc5a55a), size: 32),
-              const SizedBox(height: 8),
-              Text(
-                tr('الصلاة القادمة', 'Next prayer'),
-                style: const TextStyle(color: Color(0xfff2efe6)),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: .10),
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.calendar_month_outlined,
+                            color: gold, size: 16),
+                        const SizedBox(width: 6),
+                        Text(hijriLabel,
+                            style: const TextStyle(
+                                color: Colors.white, fontSize: 12)),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.nights_stay_outlined,
+                      color: gold, size: 25),
+                ],
               ),
+              const SizedBox(height: 22),
+              Text(tr('الصلاة القادمة', 'UP NEXT'),
+                  style: const TextStyle(
+                      color: Color(0xffd9c99f),
+                      fontSize: 12,
+                      letterSpacing: 1.2,
+                      fontWeight: FontWeight.w600)),
+              const SizedBox(height: 5),
               Text(
                 prayerName(next),
                 style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
+                  fontSize: 30,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
-              Directionality(
-                textDirection: TextDirection.ltr,
-                child: Text(
-                  countdown,
-                  style: const TextStyle(
-                    color: Color(0xffc5a55a),
-                    fontSize: 34,
-                    fontFeatures: [],
+              const SizedBox(height: 12),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(tr('متبقي على الأذان', 'TIME REMAINING'),
+                            style: const TextStyle(
+                                color: Colors.white70, fontSize: 11)),
+                        const SizedBox(height: 4),
+                        Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: Text(
+                            countdown,
+                            style: const TextStyle(
+                              color: gold,
+                              fontSize: 32,
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ),
-              Text(
-                clock(target),
-                style: const TextStyle(color: Colors.white70),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(tr('موعد الصلاة', 'PRAYER TIME'),
+                          style: const TextStyle(
+                              color: Colors.white70, fontSize: 10)),
+                      const SizedBox(height: 5),
+                      Text(clock(target),
+                          textDirection: TextDirection.ltr,
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 21,
+                              fontWeight: FontWeight.w700)),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),
         ),
-        const SizedBox(height: 20),
-        Text(
-          tr('مواقيت اليوم', 'Today’s prayers'),
-          style: Theme.of(ui).textTheme.titleLarge,
-        ),
-        const SizedBox(height: 8),
-        for (final p in Salat.values)
-          Card(
-            child: ListTile(
-              leading: Icon(
-                p == next
-                    ? Icons.notifications_active_outlined
-                    : Icons.access_time,
-              ),
-              title: Text(prayerName(p)),
-              trailing: Text(
-                clock(today[p]!),
-                textDirection: TextDirection.ltr,
-              ),
-              selected: p == next,
+        const SizedBox(height: 24),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(tr('مواقيت الصلاة', 'Prayer times'),
+                style: Theme.of(ui).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    )),
+            TextButton(
+              onPressed: monthly,
+              child: Text(tr('عرض الشهر', 'Monthly')),
             ),
-          ),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          onPressed: monthly,
-          icon: const Icon(Icons.calendar_month),
-          label: Text(tr('جدول الشهر', 'Monthly timetable')),
+          ],
         ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            for (final p in Salat.values)
+              SizedBox(
+                width: tileWidth,
+                child: Card(
+                  margin: EdgeInsets.zero,
+                  elevation: p == next ? 1.5 : 0,
+                  color: p == next
+                      ? Theme.of(ui).colorScheme.secondaryContainer
+                      : Theme.of(ui).colorScheme.surfaceContainerLow,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    side: BorderSide(
+                      color: p == next
+                          ? gold.withValues(alpha: .8)
+                          : Theme.of(ui).dividerColor.withValues(alpha: .25),
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 13, vertical: 14),
+                    child: Row(
+                      children: [
+                        Icon(
+                          p == next
+                              ? Icons.notifications_active_outlined
+                              : Icons.access_time_rounded,
+                          size: 19,
+                          color: p == next
+                              ? Theme.of(ui).colorScheme.primary
+                              : muted,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            prayerName(p),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontWeight: FontWeight.w600, fontSize: 13),
+                          ),
+                        ),
+                        Text(
+                          clock(today[p]!),
+                          textDirection: TextDirection.ltr,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: p == next
+                                ? Theme.of(ui).colorScheme.primary
+                                : null,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 24),
+        Text(tr('مساحتك الإيمانية', 'Your daily worship'),
+            style: Theme.of(ui).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                )),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _homeShortcut(
+                icon: Icons.menu_book_rounded,
+                title: tr('القرآن الكريم', 'Al-Quran'),
+                subtitle: tr('تابع وردك', 'Continue reading'),
+                onTap: () => setState(() => tab = 1),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _homeShortcut(
+                icon: Icons.favorite_rounded,
+                title: tr('الأذكار', 'Adhkar'),
+                subtitle: tr('أذكار اليوم', 'Daily remembrance'),
+                onTap: () => setState(() => tab = 2),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        _homeShortcut(
+          icon: Icons.explore_rounded,
+          title: tr('اتجاه القبلة', 'Qibla direction'),
+          subtitle: tr('اعرف اتجاه القبلة من موقعك', 'Find the Qibla direction'),
+          onTap: () => setState(() => tab = 3),
+          horizontal: true,
+        ),
+        const SizedBox(height: 14),
         OutlinedButton.icon(
           onPressed: settingsPage,
-          icon: const Icon(Icons.notifications_outlined),
-          label: Text(
-            tr('إعدادات المواقيت والتنبيهات', 'Prayer and alert settings'),
+          icon: const Icon(Icons.notifications_active_outlined),
+          label: Text(tr('إعدادات الصلاة والتنبيهات',
+              'Prayer and notification settings')),
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           ),
         ),
       ],
+    );
+  }
+
+  Widget _homeShortcut({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+    bool horizontal = false,
+  }) {
+    final scheme = Theme.of(ui).colorScheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      color: scheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(19),
+        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: .55)),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(19),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(15),
+          child: Row(
+            children: [
+              Container(
+                width: 43,
+                height: 43,
+                decoration: BoxDecoration(
+                  color: scheme.secondaryContainer,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(icon, color: scheme.primary),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title,
+                        style: const TextStyle(fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 3),
+                    Text(subtitle,
+                        style: Theme.of(ui).textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            )),
+                  ],
+                ),
+              ),
+              if (horizontal)
+                Icon(Icons.arrow_forward_ios_rounded,
+                    size: 15, color: scheme.onSurfaceVariant),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
