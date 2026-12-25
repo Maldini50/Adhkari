@@ -84,6 +84,68 @@ class VoiceLibrary {
     }
   }
 
+  Future<Voice> downloadCommonsStarter(String name, String fileName) async {
+    if (!Platform.isAndroid) {
+      throw UnsupportedError('Bundled starter sounds are Android-only');
+    }
+    if (!const {'Adhan.ogg', 'Beautiful_adhan.ogg'}.contains(fileName)) {
+      throw const FormatException('Unknown licensed recording');
+    }
+    final id = DateTime.now().microsecondsSinceEpoch.toString();
+    final voice = Voice(id, name, 'ogg');
+    final uri = Uri.parse(
+        'https://commons.wikimedia.org/wiki/Special:Redirect/file/$fileName');
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
+    File? part;
+    try {
+      var current = uri;
+      HttpClientResponse? response;
+      for (int i = 0; i < 5; i++) {
+        if (current.scheme != 'https' || current.host.isEmpty) {
+          throw const FormatException('Invalid audio URL');
+        }
+        final request = await client.getUrl(current);
+        request.followRedirects = false;
+        response = await request.close().timeout(const Duration(seconds: 40));
+        if (!response.isRedirect) break;
+        final next = response.headers.value(HttpHeaders.locationHeader);
+        await response.drain<void>();
+        if (next == null) throw const FormatException('Invalid redirect');
+        current = current.resolve(next);
+      }
+      if (response == null || response.statusCode != HttpStatus.ok) {
+        throw const HttpException('Audio download failed');
+      }
+      final mime = response.headers.contentType?.mimeType ?? '';
+      if (!mime.startsWith('audio/') && mime != 'application/octet-stream') {
+        throw const FormatException('Expected audio file');
+      }
+      final target = File(await filePath(voice));
+      part = File('${target.path}.part');
+      final sink = part.openWrite();
+      int size = 0;
+      try {
+        await for (final chunk in response.timeout(const Duration(seconds: 40))) {
+          size += chunk.length;
+          if (size > 8 * 1024 * 1024) {
+            throw const FormatException('Audio file too large');
+          }
+          sink.add(chunk);
+        }
+      } finally {
+        await sink.close();
+      }
+      if (size == 0) throw const FormatException('Empty audio file');
+      await part.rename(target.path);
+      part = null;
+      await channel.invokeMethod<void>('grant', voice.id);
+      return voice;
+    } finally {
+      client.close(force: true);
+      if (part != null && await part.exists()) await part.delete();
+    }
+  }
+
   Future<void> preview(Voice v) async {
     await player.setFilePath(await filePath(v));
     await player.play();
