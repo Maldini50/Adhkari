@@ -730,6 +730,7 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
                         const SizedBox(height: 4),
                         Text(tr('بصوت عاقب عزيز. الترخيص يختلف حسب السورة: CC0 أو CC BY-SA 4.0. تسجيلات CC BY-SA تُعرض دون تعديل مع نسبها لصاحبها ورابط الترخيص. البث يحتاج إنترنت والتنزيل اختياري. السور 2–7 و9 و71–72 غير متاحة في المجموعة الحالية.', 'Recited by Aaqib Azeez. License varies by surah: CC0 or CC BY-SA 4.0. CC BY-SA recordings are provided unmodified with attribution and a license link. Streaming needs internet; downloads are optional. Surahs 2–7, 9, 71 and 72 are not in this starter set.'), style: Theme.of(context).textTheme.bodySmall),
                         Text('${tr("ترخيص السورة المحددة: ", "Selected surah license: ")}${cat.current!.surahLicenses["$selectedSurah"] ?? "CC0 1.0"}', style: Theme.of(context).textTheme.bodySmall),
+                        Text('Attribution: Aaqib Azeez / Atcovi · CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/', style: Theme.of(context).textTheme.bodySmall),
                         TextButton(
                           onPressed: cat.current!.surahUrls.containsKey('$selectedSurah')
                               ? () async {
