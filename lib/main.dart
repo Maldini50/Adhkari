@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:async';
 import 'dart:io';
-import 'dart:ui' show FontFeature;
+import 'dart:ui' show FontFeature, PlatformDispatcher;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -23,8 +23,29 @@ import 'tools.dart';
 import 'calendar.dart';
 import 'prayer_widget.dart';
 
+final GlobalKey<ScaffoldMessengerState> appMessengerKey =
+    GlobalKey<ScaffoldMessengerState>();
+
+void reportAppError(Object error, StackTrace stack) {
+  debugPrint('Adhkari runtime error: $error\n$stack');
+  appMessengerKey.currentState?.showSnackBar(
+    const SnackBar(
+      content: Text('حصل خطأ أثناء تنفيذ العملية. أعد المحاولة، وإذا استمر أرسل صورة الرسالة.'),
+      duration: Duration(seconds: 6),
+    ),
+  );
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+    reportAppError(details.exception, details.stack ?? StackTrace.current);
+  };
+  PlatformDispatcher.instance.onError = (error, stack) {
+    reportAppError(error, stack);
+    return true;
+  };
   tzdata.initializeTimeZones();
   runApp(const StartupApp());
 }
@@ -236,6 +257,7 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
     ];
     return MaterialApp(
       navigatorKey: navKey,
+      scaffoldMessengerKey: appMessengerKey,
       debugShowCheckedModeBanner: false,
       locale: Locale(s.language),
       supportedLocales: const [Locale('ar'), Locale('en')],
