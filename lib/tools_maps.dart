@@ -5,6 +5,16 @@ import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
 import 'store.dart';
 
+List<Map<String, dynamic>> filterMosquesByName(
+    List<Map<String, dynamic>> mosques, String query) {
+  final q = query.trim().toLowerCase();
+  if (q.isEmpty) return List<Map<String, dynamic>>.from(mosques);
+  return mosques.where((mosque) {
+    final name = (mosque['name'] as String? ?? '').toLowerCase();
+    return name.contains(q);
+  }).toList();
+}
+
 double distanceKm(double lat1, double lon1, double lat2, double lon2) {
   double rad(double v) => v * math.pi / 180;
   final a = math.pow(math.sin(rad(lat2 - lat1) / 2), 2) +
@@ -63,6 +73,7 @@ class _MosqueMapState extends State<MosqueMap> {
   late Future<List<MapArea>> areas = load();
   int? selected;
   String? areaId;
+  String mosqueQuery = '';
   String tr(String a, String e) => widget.ar ? a : e;
   Future<List<MapArea>> load() async {
     final data =
@@ -145,7 +156,7 @@ class _MosqueMapState extends State<MosqueMap> {
                     (p[0] as num).toDouble());
               }
 
-              final mosques = [...area.mosques]
+              final mosques = filterMosquesByName(area.mosques, mosqueQuery)
                 ..sort((a, b) => distance(a).compareTo(distance(b)));
               return ListView(padding: const EdgeInsets.all(16), children: [
                 Text(tr('اختر نطاق الخريطة', 'Choose a map area')),
@@ -168,6 +179,29 @@ class _MosqueMapState extends State<MosqueMap> {
                     : tr(
                         'موقعك خارج هذا النطاق. المسافات تخص المساجد الظاهرة فقط.',
                         'Your location is outside this area. Distances cover displayed mosques only.')),
+                const SizedBox(height: 8),
+                TextField(
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.search),
+                    hintText: tr('ابحث باسم المسجد', 'Search mosque name'),
+                    border: const OutlineInputBorder(),
+                    suffixIcon: mosqueQuery.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: tr('مسح البحث', 'Clear search'),
+                            onPressed: () => setState(() {
+                              mosqueQuery = '';
+                              selected = null;
+                            }),
+                            icon: const Icon(Icons.clear)),
+                  ),
+                  onChanged: (value) => setState(() {
+                    mosqueQuery = value;
+                    selected = null;
+                  }),
+                ),
+                const SizedBox(height: 6),
+                Text('${mosques.length} ${tr('مسجد في النطاق المحدد', 'mosques in selected area')}'),
                 const SizedBox(height: 12),
                 AspectRatio(
                     aspectRatio: 1,
@@ -187,6 +221,12 @@ class _MosqueMapState extends State<MosqueMap> {
                 Text(tr(
                     'تغطية محدودة محفوظة محليًا. اضغط مسجدًا في القائمة لتمييزه.',
                     'Limited offline coverage. Select a mosque in the list to highlight it.')),
+                if (mosques.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Text(tr('مفيش مسجد بالاسم ده في بيانات النطاق الحالي.',
+                        'No mosque matches this name in the current area data.')),
+                  ),
                 for (int i = 0; i < mosques.length; i++)
                   ListTile(
                       selected: selected == i,
