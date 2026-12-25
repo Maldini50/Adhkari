@@ -725,35 +725,74 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
     await showModalBottomSheet<void>(
       context: ui,
       isScrollControlled: true,
-      builder: (ctx) => SafeArea(
-        child: SizedBox(
-          height: MediaQuery.sizeOf(ctx).height * .7,
-          child: ListView(
-            children: [
-              ListTile(
-                leading: const Icon(Icons.my_location),
-                title: Text(
-                  tr('تحديد الموقع تلقائيًا', 'Use current location'),
-                ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  locate();
-                },
-              ),
+      builder: (ctx) {
+        String query = '';
+        return StatefulBuilder(
+          builder: (ctx, update) {
+            final matches = [
               for (int i = 0; i < cities.length; i++)
-                ListTile(
-                  title: Text(ar ? cities[i].ar : cities[i].en),
-                  onTap: () {
-                    s.cityIndex = i;
-                    s.customCity = null;
-                    Navigator.pop(ctx);
-                    save();
-                  },
+                if (cities[i].ar.toLowerCase().contains(query.trim().toLowerCase()) ||
+                    cities[i].en.toLowerCase().contains(query.trim().toLowerCase()))
+                  i,
+            ];
+            return SafeArea(
+              child: SizedBox(
+                height: MediaQuery.sizeOf(ctx).height * .78,
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                      child: TextField(
+                        autofocus: false,
+                        decoration: InputDecoration(
+                          prefixIcon: const Icon(Icons.search),
+                          hintText: tr('ابحث عن مدينة', 'Search city'),
+                          border: const OutlineInputBorder(),
+                          suffixIcon: query.isEmpty
+                              ? null
+                              : IconButton(
+                                  tooltip: tr('مسح البحث', 'Clear search'),
+                                  onPressed: () => update(() => query = ''),
+                                  icon: const Icon(Icons.clear)),
+                        ),
+                        onChanged: (value) => update(() => query = value),
+                      ),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.my_location),
+                      title: Text(tr('تحديد الموقع تلقائيًا', 'Use current location')),
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        locate();
+                      },
+                    ),
+                    Expanded(
+                      child: matches.isEmpty
+                          ? Center(
+                              child: Text(tr('لا توجد مدينة مطابقة', 'No matching city')))
+                          : ListView(
+                              children: [
+                                for (final i in matches)
+                                  ListTile(
+                                    title: Text(ar ? cities[i].ar : cities[i].en),
+                                    selected: s.cityIndex == i && s.customCity == null,
+                                    onTap: () {
+                                      s.cityIndex = i;
+                                      s.customCity = null;
+                                      Navigator.pop(ctx);
+                                      save();
+                                    },
+                                  ),
+                              ],
+                            ),
+                    ),
+                  ],
                 ),
-            ],
-          ),
-        ),
-      ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 
