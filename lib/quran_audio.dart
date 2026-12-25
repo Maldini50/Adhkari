@@ -164,7 +164,7 @@ class AudioCatalog {
           '105': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 105, Al-Fil (Murattal) - Recitation of the Holy Qur'an.mp3")}',
           '106': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 106, Quraysh (Murattal) - Recitation of the Holy Qur'an.mp3")}',
           '107': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 107, Al-Ma'un (Murattal) - Recitation of the Holy Qur'an.mp3")}',
-          '108': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 108, Al-Kawthar (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '108': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 108, Al-Kawthar (Mujawwad) - Recitation of the Holy Qur'an.mp3")}',
           '109': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 109, Al-Kafirun (Murattal) - Recitation of the Holy Qur'an.mp3")}',
           '110': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 110, An-Nasr (Murattal) - Recitation of the Holy Qur'an.mp3")}',
           '111': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 111, Al-Masad (Murattal) - Recitation of the Holy Qur'an.mp3")}',
@@ -175,7 +175,7 @@ class AudioCatalog {
         {
           for (final n in ['52', '63', '64', '70', '75', '76', '78', '79',
             '80', '81', '82', '85', '93', '95', '96', '97', '98', '99',
-            '100', '101', '102', '112'])
+            '100', '101', '102', '108', '112'])
             n: 'CC BY-SA 4.0',
         },
       );
@@ -729,7 +729,7 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
                         Text(tr('مكتبة جاهزة · 105 سورة بتراخيص مفتوحة', 'Starter library · 105 surahs (CC0 / CC BY-SA 4.0)'), style: Theme.of(context).textTheme.titleSmall),
                         const SizedBox(height: 4),
                         Text(tr('بصوت عاقب عزيز. الترخيص يختلف حسب السورة: CC0 أو CC BY-SA 4.0. تسجيلات CC BY-SA تُعرض دون تعديل مع نسبها لصاحبها ورابط الترخيص. البث يحتاج إنترنت والتنزيل اختياري. السور 2–7 و9 و71–72 غير متاحة في المجموعة الحالية.', 'Recited by Aaqib Azeez. License varies by surah: CC0 or CC BY-SA 4.0. CC BY-SA recordings are provided unmodified with attribution and a license link. Streaming needs internet; downloads are optional. Surahs 2–7, 9, 71 and 72 are not in this starter set.'), style: Theme.of(context).textTheme.bodySmall),
-                        Text('\${tr("ترخيص السورة المحددة: ", "Selected surah license: ")}\${cat.current!.surahLicenses["$selectedSurah"] ?? "CC0 1.0"}', style: Theme.of(context).textTheme.bodySmall),
+                        Text('${tr("ترخيص السورة المحددة: ", "Selected surah license: ")}${cat.current!.surahLicenses["$selectedSurah"] ?? "CC0 1.0"}', style: Theme.of(context).textTheme.bodySmall),
                         TextButton(
                           onPressed: cat.current!.surahUrls.containsKey('$selectedSurah')
                               ? () async {
