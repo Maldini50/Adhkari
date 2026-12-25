@@ -31,6 +31,16 @@ const cities = [
   City('نيويورك', 'New York', 40.7128, -74.0060, 'America/New_York'),
 ];
 
+List<int> searchCityIndices(String query) {
+  final q = query.trim().toLowerCase();
+  return [
+    for (int i = 0; i < cities.length; i++)
+      if (cities[i].ar.toLowerCase().contains(q) ||
+          cities[i].en.toLowerCase().contains(q))
+        i,
+  ];
+}
+
 enum Salat { fajr, dhuhr, asr, maghrib, isha }
 
 const salatAr = ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء'];
