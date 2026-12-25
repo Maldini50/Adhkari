@@ -1,0 +1,49 @@
+name: adhkari
+description: Arabic-first private Islamic companion
+publish_to: none
+version: 0.1.0+1
+environment:
+  sdk: '>=3.14.0 <4.0.0'
+  flutter: '>=3.47.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  adhan: ^2.0.0
+  timezone: ^0.10.0
+  geolocator: ^13.0.0
+  flutter_local_notifications: ^19.0.0
+  file_picker: ^10.0.0
+  just_audio: ^0.10.0
+  path_provider: ^2.1.0
+  html: ^0.15.5
+  sqflite: ^2.4.0
+  path: ^1.9.0
+  flutter_timezone: ^4.1.0
+  flutter_compass: ^0.8.1
+  home_widget: ^0.8.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/quran/corpus.json
+    - assets/azkar/azkar.json
+    - assets/tools/hadith.json
+    - assets/tools/names.json
+    - assets/tools/maps.json
+    - assets/licenses/
+  fonts:
+    - family: NotoSansArabic
+      fonts:
+        - asset: assets/fonts/NotoSansArabic.ttf
+    - family: Hafs20
+      fonts:
+        - asset: assets/fonts/Hafs_20.ttf
+
+
+
+

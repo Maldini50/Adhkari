@@ -1,0 +1,273 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'alerts.dart';
+import 'quran.dart' show dayKey;
+import 'store.dart';
+
+const azkarGroups = ['morning', 'evening', 'sleep', 'after'];
+
+class Dhikr {
+  final String key, group, id, title, narration, grade, reference;
+  final String? phrase;
+  final int count;
+  Dhikr.fromJson(Map<String, dynamic> j)
+      : key = j['key'],
+        group = j['group'],
+        id = j['id'],
+        title = j['title'],
+        narration = j['narration'],
+        grade = j['grade'],
+        reference = j['reference'],
+        phrase = j['phrase'],
+        count = j['count'];
+}
+
+Future<List<Dhikr>> loadAzkar() async {
+  final raw = await rootBundle.loadString('assets/azkar/azkar.json');
+  return (jsonDecode(raw) as List).map((e) => Dhikr.fromJson(e)).toList();
+}
+
+class AzkarProgress {
+  final LocalStore store;
+  Map<String, Map<String, int>> days = {};
+  AzkarProgress(this.store);
+  Future<void> load() async {
+    final raw = await store.readSection('azkar');
+    if (raw == null) return;
+    final j = jsonDecode(raw) as Map<String, dynamic>;
+    days = {
+      for (final e in j.entries) e.key: Map<String, int>.from(e.value as Map)
+    };
+  }
+
+  String get today => dayKey(DateTime.now());
+  int value(String key) => days[today]?[key] ?? 0;
+  Future<void> set(String key, int n) async {
+    (days[today] ??= {})[key] = n;
+    await store.writeSection('azkar', jsonEncode(days));
+  }
+}
+
+class AzkarScreen extends StatefulWidget {
+  final LocalStore store;
+  final Settings settings;
+  final Alerts alerts;
+  final bool ar;
+  final Future<void> Function() onSettingsChanged;
+  const AzkarScreen(
+      {super.key,
+      required this.store,
+      required this.settings,
+      required this.alerts,
+      required this.ar,
+      required this.onSettingsChanged});
+  @override
+  State<AzkarScreen> createState() => _AzkarScreenState();
+}
+
+class _AzkarScreenState extends State<AzkarScreen> {
+  late final AzkarProgress progress = AzkarProgress(widget.store);
+  late final Future<List<Dhikr>> future = load();
+  String? group;
+  int prayer = 0;
+
+  String tr(String a, String e) => widget.ar ? a : e;
+  String label(String g) => switch (g) {
+        'morning' => tr('أذكار الصباح', 'Morning adhkar'),
+        'evening' => tr('أذكار المساء', 'Evening adhkar'),
+        'sleep' => tr('أذكار النوم', 'Bedtime adhkar'),
+        _ => tr('أذكار بعد الصلاة', 'After-prayer adhkar'),
+      };
+  Future<List<Dhikr>> load() async {
+    await progress.load();
+    return loadAzkar();
+  }
+
+  String progressKey(Dhikr d) =>
+      d.group == 'after' ? '${d.key}_$prayer' : d.key;
+  Future<void> change(Dhikr d, int n) async {
+    final key = progressKey(d);
+    final write = progress.set(key, n.clamp(0, d.count));
+    if (mounted) setState(() {});
+    await write;
+  }
+
+  Future<void> reminder(String g) async {
+    final s = widget.settings;
+    if (s.azkarReminders.containsKey(g)) {
+      s.azkarReminders.remove(g);
+    } else {
+      final allowed = await widget.alerts.permission();
+      if (!mounted) return;
+      if (!allowed) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(tr('اسمح بالإشعارات من إعدادات الجهاز',
+                'Allow notifications in device settings'))));
+        return;
+      }
+      if (g == 'after') {
+        s.azkarReminders[g] = 0;
+      } else {
+        final initial = TimeOfDay(
+            hour: g == 'morning'
+                ? 6
+                : g == 'evening'
+                    ? 16
+                    : 22,
+            minute: 0);
+        final t = await showTimePicker(context: context, initialTime: initial);
+        if (t == null || !mounted) return;
+        s.azkarReminders[g] = t.hour * 60 + t.minute;
+      }
+    }
+    await widget.onSettingsChanged();
+    if (mounted) setState(() {});
+  }
+
+  Future<void> changeTime(String g) async {
+    final m = widget.settings.azkarReminders[g]!;
+    final t = await showTimePicker(
+        context: context,
+        initialTime: TimeOfDay(hour: m ~/ 60, minute: m % 60));
+    if (t == null || !mounted) return;
+    widget.settings.azkarReminders[g] = t.hour * 60 + t.minute;
+    await widget.onSettingsChanged();
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<Dhikr>>(
+      future: future,
+      builder: (ctx, snap) {
+        if (snap.hasError) {
+          return Center(
+              child: Text(tr('تعذر تحميل الأذكار', 'Could not load adhkar')));
+        }
+        if (!snap.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final all = snap.data!;
+        if (group == null) {
+          return ListView(padding: const EdgeInsets.all(16), children: [
+            for (final g in azkarGroups)
+              Card(
+                  child: ListTile(
+                      leading: const Icon(Icons.favorite_border),
+                      title: Text(label(g)),
+                      subtitle: Text(
+                          all.where((d) => d.group == g).length.toString() +
+                              tr(' ذكر', ' entries')),
+                      onTap: () => setState(() => group = g))),
+            const Divider(),
+            Text(tr('تنبيهات الأذكار', 'Adhkar reminders'),
+                style: Theme.of(context).textTheme.titleLarge),
+            for (final g in azkarGroups)
+              SwitchListTile(
+                  title: Text(label(g)),
+                  value: widget.settings.azkarReminders.containsKey(g),
+                  subtitle: g != 'after' &&
+                          widget.settings.azkarReminders.containsKey(g)
+                      ? TextButton(
+                          onPressed: () => changeTime(g),
+                          child: Text(TimeOfDay(
+                                  hour:
+                                      widget.settings.azkarReminders[g]! ~/ 60,
+                                  minute:
+                                      widget.settings.azkarReminders[g]! % 60)
+                              .format(context)))
+                      : g == 'after'
+                          ? Text(tr('بعد الصلاة بخمس دقائق',
+                              'Five minutes after prayer'))
+                          : null,
+                  onChanged: (_) => reminder(g)),
+            ListTile(
+                leading: const Icon(Icons.info_outline),
+                title: Text(tr('المصدر', 'Source')),
+                subtitle: const Text('HadeethEnc.com')),
+          ]);
+        }
+        final g = group!;
+        final entries = all.where((d) => d.group == g).toList();
+        return ListView(padding: const EdgeInsets.all(12), children: [
+          TextButton.icon(
+              onPressed: () => setState(() => group = null),
+              icon: const Icon(Icons.arrow_back),
+              label: Text(label(g))),
+          if (g == 'after')
+            Padding(
+                padding: const EdgeInsets.all(8),
+                child: DropdownButton<int>(
+                    value: prayer,
+                    isExpanded: true,
+                    items: [
+                      for (int i = 0; i < 5; i++)
+                        DropdownMenuItem(
+                            value: i,
+                            child: Text(widget.ar
+                                ? [
+                                    'الفجر',
+                                    'الظهر',
+                                    'العصر',
+                                    'المغرب',
+                                    'العشاء'
+                                  ][i]
+                                : [
+                                    'Fajr',
+                                    'Dhuhr',
+                                    'Asr',
+                                    'Maghrib',
+                                    'Isha'
+                                  ][i]))
+                    ],
+                    onChanged: (v) => setState(() => prayer = v!))),
+          for (final d in entries)
+            Card(
+                child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Directionality(
+                              textDirection: TextDirection.rtl,
+                              child: SelectableText(d.phrase ?? d.narration,
+                                  style:
+                                      Theme.of(context).textTheme.titleMedium,
+                                  textAlign: TextAlign.start)),
+                          const SizedBox(height: 8),
+                          Row(children: [
+                            FilledButton.icon(
+                                onPressed: () => change(
+                                    d, progress.value(progressKey(d)) + 1),
+                                icon: const Icon(Icons.add),
+                                label: Text(
+                                    '${progress.value(progressKey(d))} / ${d.count}')),
+                            IconButton(
+                                tooltip: tr('إعادة العد', 'Reset'),
+                                onPressed: () => change(d, 0),
+                                icon: const Icon(Icons.refresh)),
+                          ]),
+                          ExpansionTile(
+                              tilePadding: EdgeInsets.zero,
+                              title: Text(
+                                  tr('المصدر ودرجة الصحة', 'Source and grade')),
+                              children: [
+                                Directionality(
+                                    textDirection: TextDirection.rtl,
+                                    child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          if (d.phrase != null)
+                                            SelectableText(d.narration),
+                                          Text(d.reference),
+                                          Text(
+                                              '${tr('الدرجة', 'Grade')} · ${d.grade}'),
+                                          SelectableText(
+                                              'HadeethEnc.com · https://hadeethenc.com/ar/browse/hadith/${d.id}'),
+                                        ]))
+                              ]),
+                        ]))),
+        ]);
+      });
+}

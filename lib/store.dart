@@ -1,0 +1,145 @@
+import 'dart:convert';
+
+import 'package:path/path.dart' as path;
+import 'package:sqflite/sqflite.dart';
+import 'package:adhan/adhan.dart';
+
+import 'prayer.dart';
+import 'voices.dart';
+
+class Settings {
+  int cityIndex = 0;
+  City? customCity;
+  String language = 'ar', theme = 'system';
+  CalculationMethod method = CalculationMethod.egyptian;
+  Madhab madhab = Madhab.shafi;
+  double textScale = 1;
+  int advance = 10;
+  int hijriAdjustment = 0, imsakMinutes = 10, suhurMinutes = 45;
+  bool suhurAlert = false;
+  Map<String, int> azkarReminders = {};
+  List<Voice> voices = [];
+  Map<Salat, String?> selectedVoices = {};
+  Map<Salat, int> offsets = {};
+  Map<Salat, bool> alerts = {for (final p in Salat.values) p: false};
+  Map<Salat, bool> reminders = {for (final p in Salat.values) p: false};
+  City get city => customCity ?? cities[cityIndex];
+  Map<String, dynamic> toJson() => {
+        'city': cityIndex,
+        'custom': customCity == null
+            ? null
+            : {
+                'ar': city.ar,
+                'en': city.en,
+                'lat': city.lat,
+                'lon': city.lon,
+                'zone': city.zone,
+              },
+        'language': language,
+        'theme': theme,
+        'method': method.name,
+        'madhab': madhab.name,
+        'scale': textScale,
+        'advance': advance,
+        'hijriAdjustment': hijriAdjustment,
+        'imsakMinutes': imsakMinutes,
+        'suhurMinutes': suhurMinutes,
+        'suhurAlert': suhurAlert,
+        'azkarReminders': azkarReminders,
+        'voices': voices.map((v) => v.toJson()).toList(),
+        'selectedVoices': {
+          for (final e in selectedVoices.entries) e.key.name: e.value
+        },
+        'offsets': {for (final e in offsets.entries) e.key.name: e.value},
+        'alerts': {for (final e in alerts.entries) e.key.name: e.value},
+        'reminders': {for (final e in reminders.entries) e.key.name: e.value},
+      };
+  void load(Map<String, dynamic> j) {
+    cityIndex = (j['city'] as int? ?? 0).clamp(0, cities.length - 1);
+    final c = j['custom'];
+    if (c != null) {
+      customCity = City(
+        c['ar'],
+        c['en'],
+        (c['lat'] as num).toDouble(),
+        (c['lon'] as num).toDouble(),
+        c['zone'],
+      );
+    }
+    language = j['language'] ?? 'ar';
+    theme = j['theme'] ?? 'system';
+    method = CalculationMethod.values.firstWhere(
+      (v) => v.name == j['method'],
+      orElse: () => CalculationMethod.egyptian,
+    );
+    madhab = j['madhab'] == 'hanafi' ? Madhab.hanafi : Madhab.shafi;
+    textScale = (j['scale'] as num? ?? 1).toDouble();
+    advance = j['advance'] ?? 10;
+    hijriAdjustment = (j['hijriAdjustment'] as int? ?? 0).clamp(-2, 2);
+    imsakMinutes = (j['imsakMinutes'] as int? ?? 10).clamp(0, 30);
+    suhurMinutes = (j['suhurMinutes'] as int? ?? 45).clamp(5, 180);
+    suhurAlert = j['suhurAlert'] ?? false;
+    azkarReminders = Map<String, int>.from(j['azkarReminders'] ?? {});
+    voices = (j['voices'] as List? ?? [])
+        .map((v) => Voice.fromJson(Map<String, dynamic>.from(v as Map)))
+        .toList();
+    for (final p in Salat.values) {
+      selectedVoices[p] = j['selectedVoices']?[p.name] as String?;
+      offsets[p] = j['offsets']?[p.name] ?? 0;
+      alerts[p] = j['alerts']?[p.name] ?? false;
+      reminders[p] = j['reminders']?[p.name] ?? false;
+    }
+  }
+}
+
+class LocalStore {
+  late final Database db;
+  Future<void> open() async {
+    db = await openDatabase(
+      path.join(await getDatabasesPath(), 'adhkari.db'),
+      version: 2,
+      onCreate: (db, _) async {
+        await db.execute(
+            'CREATE TABLE settings (id INTEGER PRIMARY KEY, json TEXT NOT NULL)');
+        await db.execute(
+            'CREATE TABLE sections (name TEXT PRIMARY KEY, json TEXT NOT NULL)');
+      },
+      onUpgrade: (db, old, next) async {
+        if (old < 2) {
+          await db.execute(
+              'CREATE TABLE sections (name TEXT PRIMARY KEY, json TEXT NOT NULL)');
+        }
+      },
+    );
+  }
+
+  Future<String?> readSection(String name) async {
+    final rows =
+        await db.query('sections', where: 'name = ?', whereArgs: [name]);
+    return rows.isEmpty ? null : rows.first['json'] as String;
+  }
+
+  Future<void> writeSection(String name, String json) async {
+    await db.insert('sections', {'name': name, 'json': json},
+        conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<Settings> read() async {
+    final s = Settings();
+    final rows = await db.query('settings', where: 'id = ?', whereArgs: [1]);
+    if (rows.isNotEmpty) {
+      s.load(jsonDecode(rows.first['json'] as String) as Map<String, dynamic>);
+    }
+    return s;
+  }
+
+  Future<void> save(Settings s) => db
+      .insert(
+          'settings',
+          {
+            'id': 1,
+            'json': jsonEncode(s.toJson()),
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace)
+      .then((_) {});
+}
