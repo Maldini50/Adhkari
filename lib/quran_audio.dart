@@ -396,6 +396,12 @@ class QuranAudioPlayer {
   QuranAudioPlayer(this.store);
   Future<bool> play(Ayah a) async {
     try {
+      final savedOnlineRecitation = await store.readSection('onlineRecitation');
+      if (savedOnlineRecitation != null &&
+          savedOnlineRecitation.isNotEmpty) {
+        final onlinePlayed = await _playOnlineAyah(a);
+        if (onlinePlayed) return true;
+      }
       final cat = AudioCatalog(store);
       await cat.load();
       final r = cat.current;
