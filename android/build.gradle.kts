@@ -23,14 +23,6 @@ subprojects {
 // Configure compile tasks lazily; do not use afterEvaluate here because
 // Flutter's evaluationDependsOn(":app") may already have evaluated a project.
 subprojects {
-    // Force every Android library plugin (including home_widget) to compile
-    // against the same SDK required by androidx.glance 1.3.0-alpha02.
-    plugins.withId("com.android.library") {
-        extensions.configure<com.android.build.api.dsl.LibraryExtension> {
-            compileSdk = 37
-        }
-    }
-
     tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach {
         sourceCompatibility = "17"
         targetCompatibility = "17"
@@ -45,6 +37,19 @@ subprojects {
         jvmTargetValidationMode.set(
             org.jetbrains.kotlin.gradle.dsl.jvm.JvmTargetValidationMode.WARNING
         )
+    }
+}
+
+
+// Apply this after each Android library's own build script has configured its
+// Android extension, so plugins such as home_widget cannot reset compileSdk to 35.
+gradle.projectsEvaluated {
+    allprojects {
+        if (plugins.hasPlugin("com.android.library")) {
+            extensions.configure<com.android.build.api.dsl.LibraryExtension> {
+                compileSdk = 37
+            }
+        }
     }
 }
 
