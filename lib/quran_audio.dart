@@ -570,7 +570,103 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
   final search = TextEditingController();
   String filter = '';
   int selectedSurah = 1;
+  double playbackSpeed = 1.0;
   String tr(String a, String e) => widget.ar ? a : e;
+
+  Future<void> changeSpeed(double speed) async {
+    playbackSpeed = speed;
+    await audio.player.setSpeed(speed);
+    if (mounted) setState(() {});
+  }
+
+  String _time(Duration value) {
+    final minutes = value.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final seconds = value.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return '${value.inHours > 0 ? '${value.inHours}:' : ''}$minutes:$seconds';
+  }
+
+  Widget _playbackControls() => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(tr('التحكم في التلاوة', 'Recitation controls'),
+                style: Theme.of(context).textTheme.titleMedium),
+            StreamBuilder<Duration?>(
+              stream: audio.player.durationStream,
+              builder: (context, durationSnapshot) {
+                final duration = durationSnapshot.data ?? Duration.zero;
+                return StreamBuilder<Duration>(
+                  stream: audio.player.positionStream,
+                  builder: (context, positionSnapshot) {
+                    final position = positionSnapshot.data ?? Duration.zero;
+                    final max = duration.inMilliseconds > 0 ? duration.inMilliseconds.toDouble() : 1.0;
+                    final value = position.inMilliseconds.toDouble().clamp(0.0, max);
+                    return Column(children: [
+                      Slider(
+                        min: 0,
+                        max: max,
+                        value: value,
+                        onChanged: duration == Duration.zero
+                            ? null
+                            : (v) => audio.player.seek(Duration(milliseconds: v.round())),
+                      ),
+                      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                        Text(_time(position), style: Theme.of(context).textTheme.bodySmall),
+                        Text(_time(duration), style: Theme.of(context).textTheme.bodySmall),
+                      ]),
+                    ]);
+                  },
+                );
+              },
+            ),
+            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+              StreamBuilder<PlayerState>(
+                stream: audio.player.playerStateStream,
+                builder: (context, snapshot) {
+                  final state = snapshot.data;
+                  final busy = state?.processingState == ProcessingState.loading ||
+                      state?.processingState == ProcessingState.buffering;
+                  return IconButton(
+                    tooltip: tr('تشغيل أو إيقاف مؤقت', 'Play or pause'),
+                    onPressed: busy ? null : () async {
+                      if (audio.player.playing) {
+                        await audio.player.pause();
+                      } else if (audio.player.processingState == ProcessingState.ready) {
+                        await audio.player.play();
+                      }
+                    },
+                    icon: Icon(state?.playing == true ? Icons.pause_circle_filled : Icons.play_circle_fill, size: 34),
+                  );
+                },
+              ),
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                IconButton(
+                  tooltip: tr('تكرار المقطع', 'Repeat track'),
+                  onPressed: () async {
+                    await audio.repeat();
+                    if (mounted) setState(() {});
+                  },
+                  icon: Icon(Icons.repeat_one, color: audio.looping ? Theme.of(context).colorScheme.primary : null),
+                ),
+                Text(tr('السرعة', 'Speed')),
+                const SizedBox(width: 6),
+                DropdownButton<double>(
+                  value: playbackSpeed,
+                  items: [0.75, 1.0, 1.25, 1.5, 2.0]
+                      .map((v) => DropdownMenuItem(value: v, child: Text('${v}x')))
+                      .toList(),
+                  onChanged: (v) { if (v != null) changeSpeed(v); },
+                ),
+              ]),
+              IconButton(
+                tooltip: tr('إيقاف', 'Stop'),
+                onPressed: () async { await audio.stop(); if (mounted) setState(() {}); },
+                icon: const Icon(Icons.stop_circle_outlined),
+              ),
+            ]),
+          ]),
+        ),
+      );
   @override
   void dispose() {
     search.dispose();
@@ -783,6 +879,8 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
                 onRecitationSelected: (code) =>
                     widget.store.writeSection('onlineRecitation', jsonEncode(code)),
               ),
+              const SizedBox(height: 8),
+              _playbackControls(),
               const SizedBox(height: 12),
               TextField(
                 controller: search,
