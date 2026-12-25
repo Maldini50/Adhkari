@@ -16,7 +16,13 @@ class QuranRadioPage extends StatefulWidget {
 class _QuranRadioPageState extends State<QuranRadioPage> {
   final AudioPlayer player = AudioPlayer();
   final HttpClient client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
-  late final Future<List<_RadioStation>> stations = loadStations();
+  late Future<List<_RadioStation>> stations;
+
+  @override
+  void initState() {
+    super.initState();
+    stations = loadStations();
+  }
   _RadioStation? selected;
   String? error;
   bool loading = false;
@@ -84,7 +90,7 @@ class _QuranRadioPageState extends State<QuranRadioPage> {
             const SizedBox(height: 12),
             Text(tr('تعذر تحميل إذاعات القرآن', 'Could not load Quran radio stations')),
             const SizedBox(height: 8),
-            TextButton(onPressed: () => setState(() {}), child: Text(tr('إعادة المحاولة', 'Retry'))),
+            TextButton(onPressed: () => setState(() => stations = loadStations()), child: Text(tr('إعادة المحاولة', 'Retry'))),
           ]),
         ));
       }
