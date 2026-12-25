@@ -423,7 +423,8 @@ class QuranAudioPlayer {
   /// The recitation code is persisted by the reciter catalogue so the
   /// mushaf and the audio library always use the same selected recitation.
   Future<bool> _playOnlineAyah(Ayah ayah) async {
-    final code = (await store.readSection('onlineRecitation'))?.trim();
+    final saved = await store.readSection('onlineRecitation');
+    final code = saved == null ? null : (jsonDecode(saved) as String).trim();
     if (code == null ||
         !RegExp(r'^[a-z0-9-]+/r[0-9]+
     try {
@@ -722,7 +723,7 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
                 surahNumber: selectedSurah,
                 onPlay: audio.playRemote,
                 onRecitationSelected: (code) =>
-                    widget.store.writeSection('onlineRecitation', code),
+                    widget.store.writeSection('onlineRecitation', jsonEncode(code)),
               ),
               const SizedBox(height: 12),
               TextField(
