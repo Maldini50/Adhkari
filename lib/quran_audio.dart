@@ -225,6 +225,34 @@ class QuranAudioPlayer {
     }
   }
 
+  Future<bool> playSurah(Reciter reciter, int surah, int verseCount) async {
+    try {
+      final catalog = AudioCatalog(store);
+      await catalog.load();
+      final sources = <AudioSource>[];
+      for (int verse = 1; verse <= verseCount; verse++) {
+        final key = '$surah:$verse';
+        final file = await catalog.local(reciter, key);
+        if (file != null) {
+          sources.add(AudioSource.file(file));
+          continue;
+        }
+        final url = reciter.urls[key];
+        if (url == null) continue;
+        final uri = Uri.tryParse(url);
+        if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) continue;
+        sources.add(AudioSource.uri(uri));
+      }
+      if (sources.isEmpty) return false;
+      await player.setAudioSource(ConcatenatingAudioSource(children: sources));
+      await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
+      unawaited(player.play().catchError((Object _) {}));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> repeat() async {
     looping = !looping;
     await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
@@ -253,7 +281,17 @@ class QuranAudioPage extends StatefulWidget {
 class _QuranAudioPageState extends State<QuranAudioPage> {
   late final AudioCatalog cat = AudioCatalog(widget.store);
   late final Future<void> loaded = cat.load();
+  late final QuranAudioPlayer audio = QuranAudioPlayer(widget.store);
+  final search = TextEditingController();
+  String filter = '';
+  int selectedSurah = 1;
   String tr(String a, String e) => widget.ar ? a : e;
+  @override
+  void dispose() {
+    search.dispose();
+    audio.dispose();
+    super.dispose();
+  }
   void msg(String s) {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s)));
@@ -412,10 +450,62 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
             if (snap.connectionState != ConnectionState.done) {
               return const Center(child: CircularProgressIndicator());
             }
+            final visible = cat.reciters.where((r) =>
+                r.name.toLowerCase().contains(filter.toLowerCase()) ||
+                r.source.toLowerCase().contains(filter.toLowerCase())).toList();
             return ListView(padding: const EdgeInsets.all(16), children: [
               Text(tr(
                   'أضف ملفات مسموحًا بها باسم 001001.mp3 لكل آية، أو استورد ملف روابط JSON موثقًا.',
                   'Add authorized per-verse files named 001001.mp3, or import a documented JSON link manifest.')),
+              const SizedBox(height: 12),
+              Text(tr('تشغيل سورة كاملة', 'Play a complete surah'),
+                  style: Theme.of(context).textTheme.titleMedium),
+              DropdownButton<int>(
+                isExpanded: true,
+                value: selectedSurah,
+                items: [
+                  for (final item in widget.corpus.surahs)
+                    DropdownMenuItem(
+                      value: item.number,
+                      child: Text('${item.number}. ${widget.ar ? item.name : item.english}'),
+                    ),
+                ],
+                onChanged: (v) => setState(() => selectedSurah = v ?? 1),
+              ),
+              if (cat.current != null)
+                Wrap(spacing: 8, children: [
+                  FilledButton.icon(
+                    onPressed: () async {
+                      final chapter = widget.corpus.surahs[selectedSurah - 1];
+                      final ok = await audio.playSurah(
+                          cat.current!, selectedSurah, chapter.count);
+                      if (!ok) msg(tr('لا توجد آيات صوتية متاحة لهذه السورة. أضف روابط أو ملفات مرخصة أولًا.',
+                          'No audio verses are available for this surah. Add authorized links or files first.'));
+                    },
+                    icon: const Icon(Icons.play_arrow),
+                    label: Text(tr('تشغيل السورة', 'Play surah')),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: audio.stop,
+                    icon: const Icon(Icons.stop),
+                    label: Text(tr('إيقاف', 'Stop')),
+                  ),
+                ]),
+              TextField(
+                controller: search,
+                decoration: InputDecoration(
+                  labelText: tr('ابحث عن قارئ', 'Search reciters'),
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: filter.isEmpty ? null : IconButton(
+                    onPressed: () {
+                      search.clear();
+                      setState(() => filter = '');
+                    },
+                    icon: const Icon(Icons.clear),
+                  ),
+                ),
+                onChanged: (v) => setState(() => filter = v.trim()),
+              ),
               OutlinedButton(
                   onPressed: () => add(false),
                   child: Text(tr('إضافة ملفات قارئ', 'Add reciter files'))),
@@ -442,7 +532,13 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
                   label: Text(tr('مسح التنزيلات فقط', 'Clear downloads only')),
                 ),
               ],
-              for (final r in cat.reciters)
+              if (visible.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(tr('لا يوجد قراء مطابقون. أضف قارئًا من الملفات أو الروابط المصرح بها.',
+                      'No matching reciters. Add a reciter from authorized files or links.')),
+                ),
+              for (final r in visible)
                 RadioListTile<String>(
                     value: r.id,
                     groupValue: cat.active,
