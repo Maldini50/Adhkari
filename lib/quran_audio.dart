@@ -431,7 +431,7 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
   }
 
   Future<void> clearOffline(Reciter reciter) async {
-    for (final key in reciter.urls.keys.toList()) {
+    for (final key in [...reciter.urls.keys, ...reciter.surahUrls.keys.map((k) => 'surah:$k')]) {
       final file = reciter.files.remove(key);
       if (file == null || path.basename(file) != file) continue;
       final target = File(path.join((await cat.directory(reciter.id)).path, file));
