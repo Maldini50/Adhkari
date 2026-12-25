@@ -49,6 +49,17 @@ void main() {
     }
     expect(distanceKm(30, 31, 30, 31), closeTo(0, 0.001));
   });
+  test('mosque name search filters case-insensitively and handles blanks', () {
+    final mosques = [
+      {'name': 'Al-Azhar Mosque', 'point': [31.3, 30.0]},
+      {'name': 'مسجد الحسين', 'point': [31.2, 30.0]},
+      {'name': '', 'point': [31.1, 30.0]},
+    ];
+    expect(filterMosquesByName(mosques, 'AZHAR').length, 1);
+    expect(filterMosquesByName(mosques, 'مسجد').length, 1);
+    expect(filterMosquesByName(mosques, '   ').length, 3);
+    expect(filterMosquesByName(mosques, 'unknown'), isEmpty);
+  });
   test('widget timeline contains sorted future prayer events', () {
     final now = DateTime.utc(2026, 12, 25, 12);
     final events = widgetTimeline(Settings(), now);
