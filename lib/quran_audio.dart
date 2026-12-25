@@ -11,22 +11,24 @@ import 'store.dart';
 
 class Reciter {
   final String id, name, source, license;
-  final Map<String, String> urls, files;
-  Reciter(this.id, this.name, this.source, this.license, this.urls, this.files);
+  final Map<String, String> urls, files, surahUrls;
+  Reciter(this.id, this.name, this.source, this.license, this.urls, this.files, [this.surahUrls = const {}]);
   factory Reciter.fromJson(Map<String, dynamic> j) => Reciter(
       j['id'],
       j['name'],
       j['source'],
       j['license'],
       Map<String, String>.from(j['urls'] ?? {}),
-      Map<String, String>.from(j['files'] ?? {}));
+      Map<String, String>.from(j['files'] ?? {}),
+      Map<String, String>.from(j['surahUrls'] ?? {}));
   Map<String, dynamic> toJson() => {
         'id': id,
         'name': name,
         'source': source,
         'license': license,
         'urls': urls,
-        'files': files
+        'files': files,
+        'surahUrls': surahUrls
       };
 }
 
@@ -37,11 +39,137 @@ class AudioCatalog {
   AudioCatalog(this.store);
   Future<void> load() async {
     final raw = await store.readSection('recitations');
-    if (raw == null) return;
+    if (raw == null) {
+      reciters.add(_starterReciter());
+      active = '900001';
+      await save();
+      return;
+    }
     final j = jsonDecode(raw) as Map<String, dynamic>;
     active = j['active'];
     reciters.addAll((j['reciters'] as List).map((v) => Reciter.fromJson(v)));
+    if (!reciters.any((r) => r.id == '900001')) {
+      reciters.insert(0, _starterReciter());
+      active ??= '900001';
+      await save();
+    }
   }
+
+  Reciter _starterReciter() => Reciter(
+        '900001',
+        'عاقب عزيز · تلاوات مرَتَّلة',
+        'Wikimedia Commons',
+        'CC0 1.0 · Public Domain',
+        {},
+        {},
+        {
+          '1': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 1, Al-Fatiha (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '8': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 8, Al-Anfal (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '10': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 10, Yunus (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '11': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 11, Hud (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '12': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 12, Yusuf (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '13': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 13, Ar-Ra'd (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '14': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 14, Ibrahim (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '15': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 15, Al-Hijr (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '16': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 16, An-Nahl (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '17': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 17, Al-Isra (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '18': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 18, Al-Kahf (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '19': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 19, Maryam (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '20': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 20, Ta-Ha (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '21': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 21, Al-Anbiya (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '22': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 22, Al-Hajj (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '23': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 23, Al-Muʼminun (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '24': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 24, An-Nur (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '25': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 25, Al-Furqan (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '26': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 26, Ash-Shu'ara (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '27': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 27, An-Naml (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '28': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 28, Al-Qasas (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '29': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 29, Al-Ankabut (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '30': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 30, Ar-Rum (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '31': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 31, Luqman (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '32': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 32, As-Sajdah (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '33': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 33, Al-Ahzab (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '34': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 34, Saba (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '35': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 35, Fatir (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '36': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 36, Ya-Sin (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '37': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 37, As-Saaffat (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '38': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 38, Sad (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '39': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 39, Az-Zumar (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '40': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 40, Ghafir (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '41': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 41, Fussilat (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '42': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 42, Ash-Shura (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '43': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 43, Az-Zukhruf (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '44': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 44, Ad-Dukhan (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '45': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 45, Al-Jathiya (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '46': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 46, Al-Ahqaf (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '47': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 47, Muhammad (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '48': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 48, Al-Fath (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '49': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 49, Al-Hujurat (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '50': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 50, Qaf (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '51': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 51, Adh-Dhariyat (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '52': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 52, At-Tur (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '53': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 53, An-Najm (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '54': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 54, Al-Qamar (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '55': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 55, Ar-Rahman (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '56': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 56, Al-Waqi'a (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '57': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 57, Al-Hadid (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '58': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 58, Al-Mujadila (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '59': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 59, Al-Hashr (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '60': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 60, Al-Mumtahanah (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '61': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 61, As-Saff (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '62': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 62, Al-Jumu'ah (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '63': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 63, Al-Munafiqun (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '64': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 64, At-Taghabun (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '65': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 65, At-Talaq (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '66': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 66, At-Tahrim (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '67': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 67, Al-Mulk (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '68': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 68, Al-Qalam (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '69': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 69, Al-Haqqa (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '70': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 70, Al-Maarij (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '73': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 73, Al-Muzzammil (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '74': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 74, Al-Muddaththir (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '75': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 75, Al-Qiyama (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '76': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 76, Al-Insan (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '77': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 77, Al-Mursalat (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '78': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 78, An-Naba (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '79': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 79, An-Nazi'at (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '80': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 80, Abasa (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '81': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 81, At-Takwir (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '82': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 82, Al-Infitar (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '83': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 83, Al-Mutaffifin (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '84': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 84, Al-Inshiqaq (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '85': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 85, Al-Burooj (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '86': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 86, At-Tariq (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '87': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 87, Al-Ala (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '88': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 88, Al-Ghashiyah (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '89': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 89. Al-Fajr (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '90': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 90, Al-Balad (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '91': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 91, Ash-Shams (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '92': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 92, Al-Layl (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '93': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 93, Ad-Dhuha (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '94': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 94, Ash-Sharh (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '95': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 95, At-Tin (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '96': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 96, Al-Alaq (Murattal) v2 - Recitation of the Holy Qur'an.mp3")}',
+          '97': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 97, Al-Qadr (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '98': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 98, Al-Bayyina (Murattal) v2- Recitation of the Holy Qur'an.mp3")}',
+          '99': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 99, Al-Zalzalah (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '100': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 100, Al-Adiyat (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '101': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 101, Al-Qaria (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '102': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 102, At-Takathur (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '103': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 103, Al-Asr (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '104': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 104, Al-Humazah (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '105': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 105, Al-Fil (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '106': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 106, Quraysh (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '107': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 107, Al-Ma'un (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '108': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 108, Al-Kawthar (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '109': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 109, Al-Kafirun (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '110': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 110, An-Nasr (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '111': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 111, Al-Masad (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '112': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 112, Al-Ikhlas (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '113': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 113, Al-Falaq (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+          '114': 'https://commons.wikimedia.org/wiki/Special:Redirect/file/${Uri.encodeComponent("Chapter 114, Al-Nas (Murattal) - Recitation of the Holy Qur'an.mp3")}',
+        },
+      );
 
   Future<void> save() => store.writeSection(
       'recitations',
@@ -118,6 +246,59 @@ class AudioCatalog {
         .add(Reciter(id, name, 'User provided', 'User provided', {}, files));
     active = id;
     await save();
+  }
+
+  Future<String?> localSurah(Reciter r, int surah) async {
+    final file = r.files['surah:$surah'];
+    if (file == null || path.basename(file) != file) return null;
+    final p = path.join((await directory(r.id)).path, file);
+    return await File(p).exists() ? p : null;
+  }
+
+  Future<void> downloadSurah(Reciter r, int surah) async {
+    final url = r.surahUrls['$surah'];
+    if (url == null) throw const FormatException('No surah URL');
+    if (await localSurah(r, surah) != null) return;
+    var uri = Uri.parse(url);
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
+    File? part;
+    try {
+      HttpClientResponse? response;
+      for (int i = 0; i < 5; i++) {
+        if (uri.scheme != 'https' || uri.host.isEmpty) throw const FormatException();
+        final request = await client.getUrl(uri);
+        request.followRedirects = false;
+        response = await request.close().timeout(const Duration(seconds: 45));
+        if (!response.isRedirect) break;
+        final next = response.headers.value(HttpHeaders.locationHeader);
+        await response.drain<void>();
+        if (next == null) throw const FormatException('Invalid redirect');
+        uri = uri.resolve(next);
+      }
+      if (response == null || response.statusCode != 200) throw const HttpException('Download failed');
+      final mime = response.headers.contentType?.mimeType ?? '';
+      if (!mime.startsWith('audio/') && mime != 'application/octet-stream') throw const FormatException('Expected audio');
+      final name = 'surah_${surah.toString().padLeft(3, '0')}.mp3';
+      final target = File(path.join((await directory(r.id)).path, name));
+      part = File('${target.path}.part');
+      final sink = part.openWrite();
+      int size = 0;
+      try {
+        await for (final chunk in response.timeout(const Duration(seconds: 45))) {
+          size += chunk.length;
+          if (size > 100 * 1024 * 1024) throw const FormatException('File too large');
+          sink.add(chunk);
+        }
+      } finally { await sink.close(); }
+      if (size == 0) throw const FormatException('Empty audio');
+      await part.rename(target.path);
+      part = null;
+      r.files['surah:$surah'] = name;
+      await save();
+    } finally {
+      client.close(force: true);
+      if (part != null && await part.exists()) await part.delete();
+    }
   }
 
   Future<String?> local(Reciter r, String key) async {
@@ -229,6 +410,22 @@ class QuranAudioPlayer {
     try {
       final catalog = AudioCatalog(store);
       await catalog.load();
+      final localFile = await catalog.localSurah(reciter, surah);
+      if (localFile != null) {
+        await player.setFilePath(localFile);
+        await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
+        unawaited(player.play().catchError((Object _) {}));
+        return true;
+      }
+      final fullSurahUrl = reciter.surahUrls['$surah'];
+      if (fullSurahUrl != null) {
+        final uri = Uri.tryParse(fullSurahUrl);
+        if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) return false;
+        await player.setUrl(fullSurahUrl);
+        await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
+        unawaited(player.play().catchError((Object _) {}));
+        return true;
+      }
       final sources = <AudioSource>[];
       for (int verse = 1; verse <= verseCount; verse++) {
         final key = '$surah:$verse';
@@ -513,6 +710,38 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
                   onPressed: () => add(true),
                   child:
                       Text(tr('استيراد روابط قارئ', 'Import reciter links'))),
+              if (cat.current != null && cat.current!.surahUrls.isNotEmpty) ...[
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(tr('مكتبة جاهزة · 105 سور مرخصة CC0', 'Starter library · 105 CC0-licensed surahs'), style: Theme.of(context).textTheme.titleSmall),
+                        const SizedBox(height: 4),
+                        Text(tr('بصوت عاقب عزيز من ويكيميديا. البث يحتاج إنترنت، والتنزيل اختياري. السور 2–7 و9 و71–72 غير متاحة في هذه المجموعة بسبب أحجام/صيغ الملفات.', 'Recited by Aaqib Azeez on Wikimedia. Streaming needs internet; downloads are optional. Surahs 2–7, 9, 71 and 72 are not in this starter set because of source file size/format.'), style: Theme.of(context).textTheme.bodySmall),
+                        TextButton(
+                          onPressed: cat.current!.surahUrls.containsKey('$selectedSurah')
+                              ? () async {
+                                  try {
+                                    await cat.downloadSurah(cat.current!, selectedSurah);
+                                    if (mounted) { setState(() {}); msg(tr('تم حفظ السورة على الجهاز.', 'Surah saved on this device.')); }
+                                  } catch (_) { msg(tr('تعذر تنزيل السورة. تحقق من اتصال الإنترنت.', 'Could not download the surah. Check your connection.')); }
+                                }
+                              : null,
+                          child: Text(tr('تنزيل السورة المحددة دون إنترنت', 'Download selected surah for offline use')),
+                        ),
+                        Text(tr('ملفات محفوظة: ', 'Saved files: ') + cat.current!.files.length.toString()),
+                        TextButton.icon(
+                          onPressed: cat.current!.files.keys.any((k) => k.startsWith('surah:')) ? () async { await clearOffline(cat.current!); } : null,
+                          icon: const Icon(Icons.delete_sweep_outlined),
+                          label: Text(tr('مسح تنزيلات السور', 'Clear surah downloads')),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
               if (cat.current != null && cat.current!.urls.isNotEmpty) ...[
                 OutlinedButton.icon(
                   onPressed: () => downloadSurah(cat.current!),
