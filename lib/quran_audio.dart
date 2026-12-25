@@ -538,16 +538,6 @@ class QuranAudioPlayer {
     unawaited(player.play().catchError((Object _) {}));
   }
 
-  Future<void> playRemote(String url) async {
-    final uri = Uri.tryParse(url);
-    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
-      throw const FormatException('Invalid audio URL');
-    }
-    await player.setAudioSource(AudioSource.uri(uri));
-    await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
-    unawaited(player.play().catchError((Object _) {}));
-  }
-
   Future<void> repeat() async {
     looping = !looping;
     await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
