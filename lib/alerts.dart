@@ -18,7 +18,10 @@ class _Event {
 class Alerts {
   final plugin = FlutterLocalNotificationsPlugin();
   Future<void> _queue = Future.value();
-  Future<void> init() async {
+  Future<void>? _initialization;
+  Future<void> init() => _initialization ??= _initialize();
+
+  Future<void> _initialize() async {
     await plugin.initialize(const InitializationSettings(
         android: AndroidInitializationSettings('ic_stat_prayer'),
         iOS: DarwinInitializationSettings(
@@ -28,6 +31,7 @@ class Alerts {
   }
 
   Future<bool> permission() async {
+    await init();
     final android = plugin.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>();
     if (android != null) {
@@ -41,6 +45,7 @@ class Alerts {
   }
 
   Future<bool> exactPermission() async {
+    await init();
     final android = plugin.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>();
     return await android?.requestExactAlarmsPermission() ?? true;
@@ -53,6 +58,7 @@ class Alerts {
   }
 
   Future<void> _schedule(Settings s) async {
+    await init();
     final location = tz.getLocation(s.city.zone);
     final now = tz.TZDateTime.now(location);
     final ar = s.language == 'ar';
