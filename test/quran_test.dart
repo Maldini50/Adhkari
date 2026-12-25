@@ -5,6 +5,17 @@ import 'package:adhkari/quran_audio.dart';
 import 'package:adhkari/store.dart';
 
 void main() {
+  test('page navigation accepts Arabic and Western digits within range', () {
+    expect(parseQuranPage('1'), 1);
+    expect(parseQuranPage(' 604 '), 604);
+    expect(parseQuranPage('١'), 1);
+    expect(parseQuranPage('٦٠٤'), 604);
+    expect(parseQuranPage('٠'), isNull);
+    expect(parseQuranPage('٦٠٥'), isNull);
+    expect(parseQuranPage('abc'), isNull);
+    expect(parseQuranPage(''), isNull);
+  });
+
   late QuranCorpus corpus;
   setUpAll(() {
     corpus = parseCorpus(File('assets/quran/corpus.json').readAsStringSync());
