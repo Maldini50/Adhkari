@@ -1,0 +1,86 @@
+# Content sources
+
+## Interface font
+
+Noto Sans Arabic is distributed under the SIL Open Font License 1.1.
+The license is included in NotoSansArabic-OFL.txt.
+
+- https://github.com/google/fonts/tree/main/ofl/notosansarabic
+
+## Quran text and font
+The Quran text and Hafs_20.ttf are supplied together in Hafs_20.zip by QuranEnc, from the King Fahd Glorious Quran Printing Complex. The text is preserved verbatim in corpus.json. The font is unmodified.
+
+- https://quranenc.com/ar/home/api
+- https://quranenc.com/downloads/assets/Hafs_20.zip
+- Source archive SHA-256: ECEC1701C36C9DFB488E3E710D3F759C06C7347559C2527E7B6721A2BEBBA387
+- Publisher: King Fahd Glorious Quran Printing Complex
+
+## Chapter and page metadata
+Tanzil Quran metadata, version 1.0, copyright 2008–2009 Tanzil.info, CC BY.
+
+- https://tanzil.net/res/text/metadata/quran-data.xml
+- SHA-256: 8867C1D88191472ADEC9DB694B3CD9F135B1A2EF580574D32CF888DCB22C5C7A
+
+## Tafsir
+Tafsir Al-Muyassar, King Fahd Glorious Quran Printing Complex, retrieved from Quran.com resource 16 (ar-tafsir-muyassar). Source HTML is retained. Grouped verses are linked only when the source explicitly lists their references. The source does not provide a verified mapping for 70:29–30 and 81:11–14; these entries are deliberately unavailable.
+
+- https://api.quran.com/api/v4/resources/tafsirs
+- https://api.quran.com/api/v4/tafsirs/16/by_chapter/1
+- https://quran.tech/resources/cms-144
+- License stated by the directory: CC BY-NC-ND. Review the publisher's terms and obtain permission before commercial distribution.
+- https://creativecommons.org/licenses/by-nc-nd/4.0/
+
+## Audio
+No recordings are bundled. Users must supply recordings or HTTPS manifests they have permission to use. Source and license information is stored with each reciter. Audio downloads happen only on request.
+
+
+## Adhkar and hadith
+Selected Arabic texts, grades and references are from HadeethEnc.com, accessed through its public API. Each entry preserves the original narration and links to its source. Where a short phrase is shown, it is a verbatim excerpt of the narration. The selection is not a complete edition of Hisn al-Muslim.
+
+- https://hadeethenc.com/ar/api-docs
+- https://hadeethenc.com/api/v1/hadeeths/one/?id=5490&language=ar
+- The source's Arabic text is shown even when the interface is in English.
+
+## Classical hadith collections
+
+The 42 texts of al-Nawawi's Forty Hadith and selections of 25 texts each from
+Sahih al-Bukhari and Sahih Muslim are from the Arabic editions published by
+the Hadith API project. The original numbering and text are retained. The
+collection title identifies the source, and the Nawawi texts retain their
+original attributions and grading comments. Review individual grading comments
+in the text where the compiler and later scholars differ.
+
+- https://github.com/fawazahmed0/hadith-api
+- https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-nawawi.json
+- https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-bukhari.json
+- https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-muslim.json
+
+## Names
+
+The enumeration follows the list published by the Egyptian Ministry of Awqaf.
+Scholarly enumerations differ. The enumeration is not presented as a separately
+authenticated prophetic narration.
+
+- https://awkafonline.gov.eg/content-sections/99/3171/
+
+## Maps
+
+Map roads and mosque locations are fixed, limited-area snapshots from
+OpenStreetMap. © OpenStreetMap contributors, available under the Open Database
+License (ODbL). The extracted database is distributed under ODbL 1.0. Coverage
+is limited to approximately 0.01° squares around the ten built-in cities.
+The map is not a live or complete mosque directory. The source snapshots were
+obtained from the OSM map API with fixed bounding boxes, without sending a
+user's location.
+
+- https://www.openstreetmap.org/copyright
+- https://opendatacommons.org/licenses/odbl/1-0/
+- https://api.openstreetmap.org/api/0.6/map
+
+## Zakat calculation
+
+The optional cash-wealth estimate uses the 85 g gold threshold and 2.5% lunar
+year rate described by Egypt's Dar al-Ifta. Users enter their own gold price
+and eligible wealth. Consult a qualified scholar for individual circumstances.
+
+- https://www.dar-alifta.org/en/fatwa/details/4585/paying-zakat-on-wealth-in-monthly-installments

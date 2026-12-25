@@ -1,0 +1,61 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:adhkari/azkar.dart';
+import 'package:adhkari/alerts.dart';
+import 'package:adhkari/store.dart';
+
+class MemoryAzkarStore extends LocalStore {
+  final data = <String, String>{};
+  @override
+  Future<String?> readSection(String name) async => data[name];
+  @override
+  Future<void> writeSection(String name, String json) async {
+    data[name] = json;
+  }
+}
+
+void main() {
+  test('adhkar preserve source excerpts and grades', () {
+    final raw =
+        jsonDecode(File('assets/azkar/azkar.json').readAsStringSync()) as List;
+    final items = raw.map((j) => Dhikr.fromJson(j)).toList();
+    expect(items.length, 24);
+    expect(items.map((d) => d.group).toSet(), azkarGroups.toSet());
+    for (final d in items) {
+      expect(d.reference, isNotEmpty);
+      expect(d.grade, isNotEmpty);
+      expect(d.count, greaterThan(0));
+      if (d.phrase != null) expect(d.narration, contains(d.phrase!));
+    }
+  });
+  test('daily counters and notification preferences persist', () async {
+    final store = MemoryAzkarStore();
+    final p = AzkarProgress(store);
+    await p.set('morning_6093', 2);
+    final restored = AzkarProgress(store);
+    await restored.load();
+    expect(restored.value('morning_6093'), 2);
+    final s = Settings()..azkarReminders = {'morning': 360, 'after': 0};
+    final t = Settings()..load(s.toJson());
+    expect(t.azkarReminders, s.azkarReminders);
+  });
+  testWidgets('morning list displays and counts', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: AzkarScreen(
+                store: MemoryAzkarStore(),
+                settings: Settings(),
+                alerts: Alerts(),
+                ar: false,
+                onSettingsChanged: () async {}))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Morning adhkar').first);
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.add), findsWidgets);
+    await tester.tap(find.byIcon(Icons.add).first);
+    await tester.pumpAndSettle();
+    expect(find.text('1 / 1'), findsOneWidget);
+  });
+}

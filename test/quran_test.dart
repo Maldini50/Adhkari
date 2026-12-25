@@ -1,0 +1,58 @@
+import 'dart:io';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:adhkari/quran.dart';
+import 'package:adhkari/quran_audio.dart';
+import 'package:adhkari/store.dart';
+
+void main() {
+  late QuranCorpus corpus;
+  setUpAll(() {
+    corpus = parseCorpus(File('assets/quran/corpus.json').readAsStringSync());
+  });
+  test('corpus has all chapters, verses, pages and stable IDs', () {
+    expect(corpus.surahs.length, 114);
+    expect(corpus.ayahs.length, 6236);
+    expect(corpus.pages.length, 604);
+    for (int i = 0; i < corpus.ayahs.length; i++) {
+      final a = corpus.ayahs[i];
+      expect(a.id, i + 1);
+      expect(a.text, isNotEmpty);
+      expect(a.aya, lessThanOrEqualTo(corpus.surahs[a.surah - 1].count));
+    }
+    expect(corpus.ayahs.where((a) => a.tafsir == null).length, 6);
+  });
+  test('search indexes display text without changing it', () {
+    final a = corpus.ayahs.first;
+    final original = a.text;
+    expect(corpus.search(a.text).any((v) => v.id == a.id), isTrue);
+    expect(a.text, original);
+    expect(corpus.search(''), isEmpty);
+  });
+  test('recitation references are bounded by chapter length', () {
+    final cat = AudioCatalog(LocalStore());
+    expect(cat.validKey('1:1', corpus), isTrue);
+    expect(cat.validKey('1:999', corpus), isFalse);
+    expect(cat.validKey('0:1', corpus), isFalse);
+    expect(cat.validKey('../1:1', corpus), isFalse);
+  });
+  test('reading plan covers all pages', () async {
+    final state = QuranState(MemorySections());
+    await state.setPlan(30);
+    final range = state.todayPlan()!;
+    expect(range.$1, 1);
+    expect(range.$2, greaterThan(1));
+    await state.markRead(1);
+    expect(state.readPages[dayKey(DateTime.now())], contains(1));
+    state.dispose();
+  });
+}
+
+class MemorySections extends LocalStore {
+  final values = <String, String>{};
+  @override
+  Future<String?> readSection(String name) async => values[name];
+  @override
+  Future<void> writeSection(String name, String json) async {
+    values[name] = json;
+  }
+}

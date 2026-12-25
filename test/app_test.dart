@@ -1,0 +1,47 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:timezone/data/latest_all.dart' as tzdata;
+import 'package:adhkari/main.dart';
+import 'package:adhkari/store.dart';
+import 'package:adhkari/alerts.dart';
+
+class MemoryStore extends LocalStore {
+  @override
+  Future<void> save(Settings s) async {}
+}
+
+class NoAlerts extends Alerts {
+  @override
+  Future<void> schedule(Settings s) async {}
+}
+
+void main() {
+  setUpAll(tzdata.initializeTimeZones);
+  testWidgets('Arabic home, navigation and settings open', (tester) async {
+    await tester.pumpWidget(AdhKari(
+        store: MemoryStore(), settings: Settings(), alerts: NoAlerts()));
+    await tester.pumpAndSettle();
+    expect(find.text('الصلاة القادمة'), findsOneWidget);
+    await tester.tap(find.byTooltip('الإعدادات'));
+    await tester.pumpAndSettle();
+    expect(find.text('طريقة الحساب'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('المزيد'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('الخصوصية والمصادر'), 350,
+        scrollable: find.byType(Scrollable).last);
+    expect(find.text('الخصوصية والمصادر'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+  test('settings round trip preserves choices', () {
+    final s = Settings()
+      ..language = 'en'
+      ..theme = 'dark'
+      ..advance = 15;
+    final restored = Settings()..load(s.toJson());
+    expect(restored.language, 'en');
+    expect(restored.theme, 'dark');
+    expect(restored.advance, 15);
+  });
+}
