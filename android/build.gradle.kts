@@ -20,19 +20,17 @@ subprojects {
     project.evaluationDependsOn(":app")
 }
 
-// Apply after Android plugins configure their Java compile tasks.
-// Flutter plugins may otherwise retain Java 11 while Kotlin uses Java 17.
+// Configure compile tasks lazily; do not use afterEvaluate here because
+// Flutter's evaluationDependsOn(":app") may already have evaluated a project.
 subprojects {
-    afterEvaluate {
-        tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach {
-            sourceCompatibility = "17"
-            targetCompatibility = "17"
-        }
+    tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach {
+        sourceCompatibility = "17"
+        targetCompatibility = "17"
+    }
 
-        tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-            compilerOptions {
-                jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-            }
+    tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+        compilerOptions {
+            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
         }
     }
 }
