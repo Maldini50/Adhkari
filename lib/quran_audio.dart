@@ -399,7 +399,7 @@ class QuranAudioPlayer {
       final cat = AudioCatalog(store);
       await cat.load();
       final r = cat.current;
-      if (r == null) return false;
+      if (r == null) return await _playOnlineAyah(a);
       final file = await cat.local(r, a.key);
       if (file != null) {
         await player.setFilePath(file);
