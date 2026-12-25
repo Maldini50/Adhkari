@@ -6,6 +6,12 @@ import 'package:adhkari/prayer.dart';
 void main() {
   setUpAll(tzdata.initializeTimeZones);
   final engine = PrayerEngine();
+  test('city search finds Arabic and English names and ignores case', () {
+    expect(searchCityIndices('tAnTa').length, 1);
+    expect(cities[searchCityIndices('المنصورة').single].en, 'Mansoura');
+    expect(searchCityIndices('  ').length, cities.length);
+    expect(searchCityIndices('not-a-city'), isEmpty);
+  });
   test('Cairo prayers are ordered and in Cairo time', () {
     final t = engine.calculate(
       DateTime(2026, 12, 25),
