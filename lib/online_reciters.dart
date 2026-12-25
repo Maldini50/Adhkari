@@ -1,0 +1,320 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+
+/// Online reciter directory powered by the public MP3Quran read-only API.
+/// Audio remains hosted by the provider; this app streams it and does not
+/// redistribute or package third-party recordings.
+class OnlineRecitersCard extends StatefulWidget {
+  final bool ar;
+  final int surahNumber;
+  final Future<void> Function(String url) onPlay;
+
+  const OnlineRecitersCard({
+    super.key,
+    required this.ar,
+    required this.surahNumber,
+    required this.onPlay,
+  });
+
+  @override
+  State<OnlineRecitersCard> createState() => _OnlineRecitersCardState();
+}
+
+class _OnlineRecitersCardState extends State<OnlineRecitersCard> {
+  final TextEditingController search = TextEditingController();
+  List<Map<String, dynamic>> reciters = [];
+  List<Map<String, dynamic>> recitations = [];
+  String? selectedReciter;
+  String? selectedRecitation;
+  String? selectedReciterName;
+  bool searching = false;
+  bool loadingRecitations = false;
+  bool playing = false;
+  String? error;
+
+  String tr(String ar, String en) => widget.ar ? ar : en;
+
+  @override
+  void dispose() {
+    search.dispose();
+    super.dispose();
+  }
+
+  Future<Map<String, dynamic>> _getJson(String url) async {
+    final uri = Uri.parse(url);
+    if (uri.scheme != 'https' || uri.host != 'api.mp3quran.net') {
+      throw const FormatException('Untrusted API URL');
+    }
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 15);
+    try {
+      final request = await client.getUrl(uri);
+      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+      final response =
+          await request.close().timeout(const Duration(seconds: 25));
+      if (response.statusCode != HttpStatus.ok) {
+        await response.drain<void>();
+        throw HttpException('MP3Quran API returned ${response.statusCode}');
+      }
+      final body = await response
+          .transform(utf8.decoder)
+          .join()
+          .timeout(const Duration(seconds: 25));
+      final decoded = jsonDecode(body);
+      if (decoded is! Map<String, dynamic>) {
+        throw const FormatException('Invalid API response');
+      }
+      return decoded;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  Future<void> findReciters([String? term]) async {
+    final query = (term ?? search.text).trim();
+    if (query.isEmpty) {
+      setState(() => error = tr('اكتب اسم القارئ أولًا.', 'Enter a reciter name first.'));
+      return;
+    }
+    setState(() {
+      searching = true;
+      error = null;
+      reciters = [];
+      recitations = [];
+      selectedReciter = null;
+      selectedRecitation = null;
+      selectedReciterName = null;
+    });
+    try {
+      final data = await _getJson(
+          'https://api.mp3quran.net/v4/reciters?q=${Uri.encodeQueryComponent(query)}&all=true');
+      final rows = data['data'];
+      if (rows is! List) throw const FormatException('Missing reciters list');
+      final results = rows
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .where((e) => e['code'] is String && e['name'] is String)
+          .toList();
+      if (!mounted) return;
+      setState(() {
+        reciters = results;
+        if (results.isEmpty) {
+          error = tr('ملقيناش قارئ بالاسم ده. جرّب كتابة الاسم بطريقة تانية.',
+              'No reciter found. Try another spelling.');
+        }
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() => error = tr(
+            'تعذر الاتصال بمكتبة القراء. راجع الإنترنت وحاول تاني.',
+            'Could not reach the reciter catalogue. Check your connection and retry.'));
+      }
+    } finally {
+      if (mounted) setState(() => searching = false);
+    }
+  }
+
+  Future<void> chooseReciter(Map<String, dynamic> reciter) async {
+    final code = reciter['code'] as String;
+    setState(() {
+      selectedReciter = code;
+      selectedReciterName = reciter['name'] as String?;
+      selectedRecitation = null;
+      recitations = [];
+      loadingRecitations = true;
+      error = null;
+    });
+    try {
+      final data = await _getJson(
+          'https://api.mp3quran.net/v4/recitations?reciter=${Uri.encodeQueryComponent(code)}&all=true');
+      final rows = data['data'];
+      if (rows is! List) throw const FormatException('Missing recitations list');
+      final results = rows
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .where((e) => e['code'] is String)
+          .toList();
+      if (!mounted) return;
+      setState(() {
+        recitations = results;
+        if (results.isNotEmpty) selectedRecitation = results.first['code'] as String;
+        if (results.isEmpty) {
+          error = tr('لا توجد روايات متاحة للقارئ ده حاليًا.',
+              'No recitations are listed for this reciter.');
+        }
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() => error = tr('تعذر تحميل الروايات المتاحة.',
+            'Could not load this reciter’s available recitations.'));
+      }
+    } finally {
+      if (mounted) setState(() => loadingRecitations = false);
+    }
+  }
+
+  Future<void> playSelected() async {
+    final code = selectedRecitation;
+    if (code == null || playing) return;
+    setState(() {
+      playing = true;
+      error = null;
+    });
+    try {
+      final data = await _getJson(
+          'https://api.mp3quran.net/v4/recitations/${Uri.encodeComponent(code)}/surahs/${widget.surahNumber}');
+      final payload = data['data'];
+      if (payload is! Map) throw const FormatException('Missing surah audio');
+      final files = payload['files'];
+      if (files is! Map) throw const FormatException('Missing audio files');
+      final original = files['original'];
+      final medium = files['mp3_64'];
+      final url = original is Map
+          ? original['url']
+          : medium is Map
+              ? medium['url']
+              : null;
+      if (url is! String || Uri.tryParse(url)?.scheme != 'https') {
+        throw const FormatException('Invalid audio URL');
+      }
+      await widget.onPlay(url);
+    } catch (_) {
+      if (mounted) {
+        setState(() => error = tr(
+            'التسجيل ده مش متاح للسورة دي أو حصل خطأ في التشغيل. جرّب قارئ أو رواية تانية.',
+            'This surah is unavailable for this recitation, or playback failed. Try another reciter or recitation.'));
+      }
+    } finally {
+      if (mounted) setState(() => playing = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              tr('مكتبة القراء أونلاين', 'Online reciter catalogue'),
+              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              tr(
+                'ابحث عن المنشاوي، الحصري، البنا، ياسر الدوسري، حسن صالح، ماهر المعيقلي، أحمد العجمي وغيرهم. التشغيل مباشر من MP3Quran ويحتاج إنترنت.',
+                'Search for Al-Minshawi, Al-Hussary, Al-Banna, Yasser Al-Dosari, Hassan Saleh, Maher Al-Muaiqly, Ahmed Al-Ajmi and more. Streams from MP3Quran and requires internet.',
+              ),
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: search,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) => findReciters(),
+              decoration: InputDecoration(
+                labelText: tr('اسم القارئ', 'Reciter name'),
+                hintText: tr('مثال: محمد صديق المنشاوي', 'e.g. Mahmoud Al-Hussary'),
+                suffixIcon: IconButton(
+                  tooltip: tr('بحث', 'Search'),
+                  onPressed: searching ? null : () => findReciters(),
+                  icon: const Icon(Icons.search),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                for (final name in [
+                  'محمد صديق المنشاوي',
+                  'محمود خليل الحصري',
+                  'محمود علي البنا',
+                  'ياسر الدوسري',
+                  'حسن صالح',
+                  'ماهر المعيقلي',
+                  'أحمد العجمي',
+                  'مشاري العفاسي',
+                  'عبدالباسط عبدالصمد',
+                ])
+                  ActionChip(
+                    label: Text(name),
+                    onPressed: searching
+                        ? null
+                        : () {
+                            search.text = name;
+                            findReciters(name);
+                          },
+                  ),
+              ],
+            ),
+            if (searching || loadingRecitations)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 8),
+                child: LinearProgressIndicator(),
+              ),
+            if (reciters.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(tr('نتائج البحث', 'Search results'),
+                  style: theme.textTheme.titleSmall),
+              for (final reciter in reciters.take(20))
+                ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(reciter['name'] as String),
+                  subtitle: Text((reciter['name_latin'] ?? reciter['code']).toString()),
+                  trailing: selectedReciter == reciter['code']
+                      ? const Icon(Icons.check_circle, color: Colors.green)
+                      : const Icon(Icons.chevron_right),
+                  onTap: () => chooseReciter(reciter),
+                ),
+            ],
+            if (recitations.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(tr('اختار الرواية / نوع التلاوة', 'Choose recitation / style'),
+                  style: theme.textTheme.titleSmall),
+              DropdownButton<String>(
+                isExpanded: true,
+                value: selectedRecitation,
+                items: [
+                  for (final item in recitations)
+                    DropdownMenuItem<String>(
+                      value: item['code'] as String,
+                      child: Text((item['name'] ?? item['code']).toString()),
+                    ),
+                ],
+                onChanged: (value) => setState(() => selectedRecitation = value),
+              ),
+              FilledButton.icon(
+                onPressed: playing ? null : playSelected,
+                icon: const Icon(Icons.play_arrow),
+                label: Text(playing
+                    ? tr('جاري تجهيز الصوت…', 'Loading audio…')
+                    : tr('تشغيل السورة المختارة', 'Play selected surah')),
+              ),
+            ],
+            if (error != null) ...[
+              const SizedBox(height: 8),
+              Text(error!, style: TextStyle(color: theme.colorScheme.error)),
+            ],
+            const SizedBox(height: 6),
+            Text(
+              tr(
+                'ملاحظة: واجهة MP3Quran مجانية للقراءة البرمجية، لكن ذلك لا يعني أن كل التسجيلات بلا حقوق. التطبيق يبثها من المصدر ولا يضمّنها أو يعيد توزيعها.',
+                'Note: the MP3Quran API is free to query, but that does not make every recording copyright-free. This app streams from the source and does not bundle or redistribute recordings.',
+              ),
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
