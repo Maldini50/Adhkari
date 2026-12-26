@@ -34,9 +34,11 @@ class AzkarFavorites {
   AzkarFavorites(this.store);
 
   Future<void> load() async {
+    // A missing section means there are no saved favorites. Clear in-memory
+    // state first so a reload cannot retain values from an earlier snapshot.
+    keys.clear();
     final raw = await store.readSection('azkarFavorites');
     if (raw == null) return;
-    keys.clear();
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! List) return;
@@ -62,9 +64,10 @@ class AzkarProgress {
   Map<String, Map<String, int>> days = {};
   AzkarProgress(this.store);
   Future<void> load() async {
+    // Reset before reading: a deleted section must not leave stale counters.
+    days = {};
     final raw = await store.readSection('azkar');
     if (raw == null) return;
-    days = {};
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! Map) return;
