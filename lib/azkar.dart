@@ -186,7 +186,7 @@ class AzkarScreen extends StatefulWidget {
 class _AzkarScreenState extends State<AzkarScreen> {
   late final AzkarProgress progress = AzkarProgress(widget.store);
   late final AzkarFavorites favorites = AzkarFavorites(widget.store);
-  late final Future<List<Dhikr>> future = load();
+  late Future<List<Dhikr>> future = load();
   String? group;
   int prayer = 0;
   bool onlyFavorites = false;
@@ -264,7 +264,30 @@ class _AzkarScreenState extends State<AzkarScreen> {
       builder: (ctx, snap) {
         if (snap.hasError) {
           return Center(
-              child: Text(tr('تعذر تحميل الأذكار', 'Could not load adhkar')));
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.wifi_off_outlined, size: 42),
+                  const SizedBox(height: 12),
+                  Text(
+                    tr(
+                      'تعذر تحميل الأذكار. تحقق من الملفات أو الاتصال ثم حاول مرة أخرى.',
+                      'Could not load adhkar. Check the data or connection, then try again.',
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: () => setState(() => future = load()),
+                    icon: const Icon(Icons.refresh),
+                    label: Text(tr('إعادة المحاولة', 'Retry')),
+                  ),
+                ],
+              ),
+            ),
+          );
         }
         if (!snap.hasData) {
           return const Center(child: CircularProgressIndicator());
