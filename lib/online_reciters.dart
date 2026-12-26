@@ -50,6 +50,7 @@ class _OnlineRecitersCardState extends State<OnlineRecitersCard> {
   bool loadingRecitations = false;
   bool playing = false;
   String? error;
+  String? _retryAction;
   int _searchRequest = 0;
   int _reciterRequest = 0;
   int _playRequest = 0;
@@ -74,6 +75,29 @@ class _OnlineRecitersCardState extends State<OnlineRecitersCard> {
   }
 
   String tr(String ar, String en) => widget.ar ? ar : en;
+
+  Future<void> retryLastAction() async {
+    switch (_retryAction) {
+      case 'search':
+        await findReciters();
+        break;
+      case 'recitations':
+        final code = selectedReciter;
+        if (code != null) {
+          await chooseReciter(
+            <String, dynamic>{
+              'code': code,
+              'name': selectedReciterName ?? code,
+            },
+            preferredRecitationCode: selectedRecitation,
+          );
+        }
+        break;
+      case 'play':
+        await playSelected();
+        break;
+    }
+  }
 
   @override
   void didUpdateWidget(covariant OnlineRecitersCard oldWidget) {
@@ -149,6 +173,7 @@ class _OnlineRecitersCardState extends State<OnlineRecitersCard> {
       loadingRecitations = false;
       playing = false;
       error = null;
+      _retryAction = null;
       reciters = [];
       recitations = [];
       selectedReciter = null;
@@ -180,9 +205,12 @@ class _OnlineRecitersCardState extends State<OnlineRecitersCard> {
       });
     } catch (_) {
       if (mounted && requestId == _searchRequest) {
-        setState(() => error = tr(
-            'تعذر الاتصال بمكتبة القراء. راجع الإنترنت وحاول تاني.',
-            'Could not reach the reciter catalogue. Check your connection and retry.'));
+        setState(() {
+          _retryAction = 'search';
+          error = tr(
+              'تعذر الاتصال بمكتبة القراء. راجع الإنترنت وحاول تاني.',
+              'Could not reach the reciter catalogue. Check your connection and retry.');
+        });
       }
     } finally {
       if (mounted && requestId == _searchRequest) {
@@ -203,6 +231,7 @@ class _OnlineRecitersCardState extends State<OnlineRecitersCard> {
       playing = false;
       loadingRecitations = true;
       error = null;
+      _retryAction = null;
     });
     try {
       final data = await _getJson(
@@ -233,8 +262,11 @@ class _OnlineRecitersCardState extends State<OnlineRecitersCard> {
       await widget.onRecitationSelected?.call(firstCode ?? '');
     } catch (_) {
       if (mounted && requestId == _reciterRequest) {
-        setState(() => error = tr('تعذر تحميل الروايات المتاحة.',
-            'Could not load this reciter’s available recitations.'));
+        setState(() {
+          _retryAction = 'recitations';
+          error = tr('تعذر تحميل الروايات المتاحة.',
+              'Could not load this reciter’s available recitations.');
+        });
       }
     } finally {
       if (mounted && requestId == _reciterRequest) {
@@ -250,6 +282,7 @@ class _OnlineRecitersCardState extends State<OnlineRecitersCard> {
     setState(() {
       playing = true;
       error = null;
+      _retryAction = null;
     });
     try {
       if (!RegExp(r'^[a-z0-9-]+/r[0-9]+$').hasMatch(code) ||
@@ -279,9 +312,12 @@ class _OnlineRecitersCardState extends State<OnlineRecitersCard> {
       await widget.onPlay(audioUri.toString());
     } catch (_) {
       if (mounted && requestId == _playRequest) {
-        setState(() => error = tr(
-            'التسجيل ده مش متاح للسورة دي أو حصل خطأ في التشغيل. جرّب قارئ أو رواية تانية.',
-            'This surah is unavailable for this recitation, or playback failed. Try another reciter or recitation.'));
+        setState(() {
+          _retryAction = 'play';
+          error = tr(
+              'التسجيل ده مش متاح للسورة دي أو حصل خطأ في التشغيل. جرّب قارئ أو رواية تانية.',
+              'This surah is unavailable for this recitation, or playback failed. Try another reciter or recitation.');
+        });
       }
     } finally {
       if (mounted && requestId == _playRequest) {
@@ -411,6 +447,15 @@ class _OnlineRecitersCardState extends State<OnlineRecitersCard> {
             if (error != null) ...[
               const SizedBox(height: 8),
               Text(error!, style: TextStyle(color: theme.colorScheme.error)),
+              if (_retryAction != null)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    onPressed: retryLastAction,
+                    icon: const Icon(Icons.refresh),
+                    label: Text(tr('إعادة المحاولة', 'Try again')),
+                  ),
+                ),
             ],
             const SizedBox(height: 6),
             Text(
