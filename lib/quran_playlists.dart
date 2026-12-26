@@ -84,3 +84,54 @@ class QuranPlaylistLibrary {
     }));
   }
 }
+
+
+/// A validated bookmark for resuming a named multi-surah audio playlist.
+class QuranPlaylistResumePoint {
+  final String playlistId;
+  final String reciterId;
+  final int surah;
+  final int surahOffset;
+  final int positionMilliseconds;
+
+  const QuranPlaylistResumePoint({
+    required this.playlistId,
+    required this.reciterId,
+    required this.surah,
+    required this.surahOffset,
+    required this.positionMilliseconds,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'version': 1,
+        'playlistId': playlistId,
+        'reciterId': reciterId,
+        'surah': surah,
+        'surahOffset': surahOffset,
+        'positionMilliseconds': positionMilliseconds,
+      };
+
+  factory QuranPlaylistResumePoint.fromJson(Map<String, dynamic> json) {
+    if (json['version'] != 1 ||
+        json['playlistId'] is! String ||
+        (json['playlistId'] as String).trim().isEmpty ||
+        json['reciterId'] is! String ||
+        (json['reciterId'] as String).trim().isEmpty ||
+        json['surah'] is! int ||
+        (json['surah'] as int) < 1 ||
+        (json['surah'] as int) > 114 ||
+        json['surahOffset'] is! int ||
+        (json['surahOffset'] as int) < 0 ||
+        json['positionMilliseconds'] is! int ||
+        (json['positionMilliseconds'] as int) < 0) {
+      throw const FormatException('Invalid Quran playlist resume point');
+    }
+    return QuranPlaylistResumePoint(
+      playlistId: json['playlistId'] as String,
+      reciterId: json['reciterId'] as String,
+      surah: json['surah'] as int,
+      surahOffset: json['surahOffset'] as int,
+      positionMilliseconds: json['positionMilliseconds'] as int,
+    );
+  }
+}
