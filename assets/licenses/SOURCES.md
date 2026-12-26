@@ -104,3 +104,4 @@ year rate described by Egypt's Dar al-Ifta. Users enter their own gold price
 and eligible wealth. Consult a qualified scholar for individual circumstances.
 
 - https://www.dar-alifta.org/en/fatwa/details/4585/paying-zakat-on-wealth-in-monthly-installments
+\n\n## Mosque photography\n\nThe home prayer card uses two photographs of the Muhammad Ali Mosque in Cairo from Wikimedia Commons. They are loaded on demand from Commons and are not bundled in the APK. Both files are marked as CC0 / public-domain dedication on their file pages.\n\n- Muhamed_Ali_Mosque.jpg, author Hesham Ebaid, CC0 1.0: https://commons.wikimedia.org/wiki/File:Muhamed_Ali_Mosque.jpg\n- Muhamedali.jpg, public-domain dedication: https://commons.wikimedia.org/wiki/File:Muhamedali.jpg\n- CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/\n
