@@ -757,6 +757,53 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
     }
   }
 
+  Future<void> _reorderPlaylist(QuranPlaylist playlist) async {
+    final draft = [...playlist.surahs];
+    final changed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, refresh) => AlertDialog(
+          title: Text(tr('ترتيب سور القائمة', 'Reorder playlist surahs')),
+          content: SizedBox(
+            width: double.maxFinite,
+            height: 320,
+            child: draft.isEmpty
+                ? Center(child: Text(tr('القائمة فارغة.', 'Playlist is empty.')))
+                : ReorderableListView.builder(
+                    shrinkWrap: true,
+                    itemCount: draft.length,
+                    onReorder: (oldIndex, newIndex) {
+                      refresh(() {
+                        if (newIndex > oldIndex) newIndex--;
+                        final item = draft.removeAt(oldIndex);
+                        draft.insert(newIndex, item);
+                      });
+                    },
+                    itemBuilder: (context, index) => ListTile(
+                      key: ValueKey('playlist-${playlist.id}-${draft[index]}'),
+                      leading: const Icon(Icons.drag_handle),
+                      title: Text('${draft[index]}. ${widget.ar ? widget.corpus.surahs[draft[index] - 1].name : widget.corpus.surahs[draft[index] - 1].english}'),
+                    ),
+                  ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('إلغاء', 'Cancel'))),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('حفظ الترتيب', 'Save order'))),
+          ],
+        ),
+      ),
+    );
+    if (changed != true) return;
+    final updated = QuranPlaylist(id: playlist.id, name: playlist.name, surahs: draft);
+    final next = _playlists.map((item) => item.id == playlist.id ? updated : item).toList();
+    try {
+      await QuranPlaylistLibrary(widget.store).save(next);
+      if (mounted) setState(() => _playlists = next);
+    } catch (_) {
+      msg(tr('تعذر حفظ ترتيب القائمة.', 'Could not save playlist order.'));
+    }
+  }
+
   Future<void> _deletePlaylist(QuranPlaylist playlist) async {
     final confirm = await showDialog<bool>(
       context: context,
@@ -1191,6 +1238,11 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
                           trailing: Wrap(
                             mainAxisSize: MainAxisSize.min,
                             children: [
+                              IconButton(
+                                tooltip: tr('ترتيب السور', 'Reorder surahs'),
+                                onPressed: () => _reorderPlaylist(playlist),
+                                icon: const Icon(Icons.reorder),
+                              ),
                               IconButton(
                                 tooltip: tr('حذف القائمة', 'Delete playlist'),
                                 onPressed: () => _deletePlaylist(playlist),
