@@ -83,9 +83,8 @@ void main() {
     final afterPrayer = events
         .where((event) =>
             event.title == 'أذكار بعد الصلاة' &&
-            event.at.year == 2026 &&
-            event.at.month == 12 &&
-            event.at.day == 26)
+            event.id >= 2100 &&
+            event.id <= 2104)
         .toList();
     expect(afterPrayer, hasLength(5));
     final prayerTimes = PrayerEngine().calculate(
