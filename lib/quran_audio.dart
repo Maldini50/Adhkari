@@ -570,13 +570,13 @@ class QuranAudioPlayer {
           final key = '$surah:$verse';
           final localVerse = await catalog.local(reciter, key);
           if (localVerse != null) {
-            sources.add(AudioSource.file(localVerse));
+            sources.add(AudioSource.file(localVerse, tag: MediaItem(id: key, album: 'القرآن الكريم', title: 'آية $key')));
             continue;
           }
           final verseUrl = reciter.urls[key];
           final uri = verseUrl == null ? null : Uri.tryParse(verseUrl);
           if (uri != null && uri.scheme == 'https' && uri.host.isNotEmpty) {
-            sources.add(AudioSource.uri(uri));
+            sources.add(AudioSource.uri(uri, tag: MediaItem(id: key, album: 'القرآن الكريم', title: 'آية $key')));
           }
         }
       }
