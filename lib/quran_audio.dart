@@ -587,8 +587,9 @@ class QuranAudioPlayer {
       if (localFile != null) {
         await player.setAudioSource(AudioSource.file(localFile, tag: MediaItem(id: 'surah-$surah', album: 'القرآن الكريم', title: 'سورة $surah')));
         await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
-        _startPlayback();
+        // Set bookmark identity before play() can emit its first events.
         _setResumeContext(reciter, surah);
+        _startPlayback();
         return true;
       }
       final fullSurahUrl = reciter.surahUrls['$surah'];
@@ -597,8 +598,9 @@ class QuranAudioPlayer {
         if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) return false;
         await player.setAudioSource(AudioSource.uri(uri, tag: MediaItem(id: 'surah-$surah', album: 'القرآن الكريم', title: 'سورة $surah')));
         await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
-        _startPlayback();
+        // Set bookmark identity before play() can emit its first events.
         _setResumeContext(reciter, surah);
+        _startPlayback();
         return true;
       }
       final sources = <AudioSource>[];
@@ -618,8 +620,9 @@ class QuranAudioPlayer {
       if (sources.isEmpty) return false;
       await player.setAudioSources(sources);
       await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
-      _startPlayback();
+      // Set bookmark identity before play() can emit its first events.
       _setResumeContext(reciter, surah);
+      _startPlayback();
       return true;
     } catch (_) {
       return false;
