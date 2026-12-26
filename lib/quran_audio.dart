@@ -783,6 +783,11 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
                       key: ValueKey('playlist-${playlist.id}-${draft[index]}'),
                       leading: const Icon(Icons.drag_handle),
                       title: Text('${draft[index]}. ${widget.ar ? widget.corpus.surahs[draft[index] - 1].name : widget.corpus.surahs[draft[index] - 1].english}'),
+                      trailing: IconButton(
+                        tooltip: tr('إزالة السورة من القائمة', 'Remove surah from playlist'),
+                        onPressed: () => refresh(() => draft.removeAt(index)),
+                        icon: const Icon(Icons.remove_circle_outline),
+                      ),
                     ),
                   ),
           ),
