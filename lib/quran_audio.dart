@@ -8,6 +8,7 @@ import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'quran.dart';
 import 'quran_resume.dart';
+import 'quran_favorites.dart';
 import 'online_reciters.dart';
 import 'store.dart';
 
@@ -581,6 +582,8 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
   DateTime _lastResumeSave = DateTime.fromMillisecondsSinceEpoch(0);
   int _playingSurah = 1;
   bool _bookmarkEnabled = true;
+  QuranFavorites _favorites = const QuranFavorites({});
+  bool _showFavoritesOnly = false;
 
   @override
   void initState() {
@@ -640,7 +643,29 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
       msg(tr('بيانات موضع التلاوة غير صالحة.', 'Saved recitation position is invalid.'));
     }
   }
-  late final Future<void> loaded = cat.load();
+  late final Future<void> loaded = _loadLibrary();
+
+  Future<void> _loadLibrary() async {
+    await cat.load();
+    final raw = await widget.store.readSection('quranFavorites');
+    if (raw != null) {
+      try {
+        _favorites = QuranFavorites.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+      } catch (_) {
+        _favorites = const QuranFavorites({});
+      }
+    }
+  }
+
+  Future<void> _toggleSurahFavorite() async {
+    final next = _favorites.toggle(selectedSurah);
+    try {
+      await widget.store.writeSection('quranFavorites', jsonEncode(next.toJson()));
+      if (mounted) setState(() => _favorites = next);
+    } catch (_) {
+      msg(tr('تعذر حفظ المفضلة على الجهاز.', 'Could not save favorites on this device.'));
+    }
+  }
   late final QuranAudioPlayer audio = QuranAudioPlayer(widget.store);
   final search = TextEditingController();
   String filter = '';
@@ -926,18 +951,55 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
               const SizedBox(height: 12),
               Text(tr('تشغيل سورة كاملة', 'Play a complete surah'),
                   style: Theme.of(context).textTheme.titleMedium),
-              DropdownButton<int>(
-                isExpanded: true,
-                value: selectedSurah,
-                items: [
-                  for (final item in widget.corpus.surahs)
-                    DropdownMenuItem(
-                      value: item.number,
-                      child: Text('${item.number}. ${widget.ar ? item.name : item.english}'),
-                    ),
-                ],
-                onChanged: (v) => setState(() => selectedSurah = v ?? 1),
-              ),
+              Row(children: [
+                Expanded(
+                  child: DropdownButton<int>(
+                    isExpanded: true,
+                    value: selectedSurah,
+                    items: [
+                      for (final item in widget.corpus.surahs.where((item) =>
+                          !_showFavoritesOnly || _favorites.contains(item.number)))
+                        DropdownMenuItem(
+                          value: item.number,
+                          child: Text('${item.number}. ${widget.ar ? item.name : item.english}'),
+                        ),
+                    ],
+                    onChanged: (v) => setState(() => selectedSurah = v ?? 1),
+                  ),
+                ),
+                IconButton(
+                  tooltip: tr('إضافة أو إزالة من المفضلة', 'Add or remove favorite'),
+                  onPressed: _toggleSurahFavorite,
+                  icon: Icon(_favorites.contains(selectedSurah)
+                      ? Icons.star
+                      : Icons.star_border),
+                ),
+                IconButton(
+                  tooltip: tr('عرض السور المفضلة فقط', 'Show favorite surahs only'),
+                  onPressed: () {
+                    if (!_showFavoritesOnly && _favorites.surahs.isEmpty) {
+                      msg(tr('لم تضف أي سورة للمفضلة بعد.', 'You have not added any favorite surahs yet.'));
+                      return;
+                    }
+                    setState(() {
+                      _showFavoritesOnly = !_showFavoritesOnly;
+                      if (_showFavoritesOnly && !_favorites.contains(selectedSurah)) {
+                        selectedSurah = _favorites.surahs.first;
+                      }
+                    });
+                  },
+                  icon: Icon(_showFavoritesOnly ? Icons.filter_alt : Icons.filter_alt_outlined,
+                      color: _showFavoritesOnly ? Theme.of(context).colorScheme.primary : null),
+                ),
+              ]),
+              if (_showFavoritesOnly)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton(
+                    onPressed: () => setState(() => _showFavoritesOnly = false),
+                    child: Text(tr('عرض كل السور', 'Show all surahs')),
+                  ),
+                ),
               if (cat.current != null)
                 Wrap(spacing: 8, children: [
                   FilledButton.icon(
