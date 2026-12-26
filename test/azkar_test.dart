@@ -31,6 +31,30 @@ void main() {
       if (d.phrase != null) expect(d.narration, contains(d.phrase!));
     }
   });
+  test('adhkar JSON validation rejects malformed entries', () {
+    final valid = <String, dynamic>{
+      'key': 'morning-test',
+      'group': 'morning',
+      'id': '1',
+      'title': 'Test',
+      'narration': 'Test narration',
+      'grade': 'صحيح',
+      'reference': 'Test source',
+      'phrase': null,
+      'count': 3,
+    };
+
+    expect(() => Dhikr.fromJson({...valid, 'count': 0}),
+        throwsA(isA<FormatException>()));
+    expect(() => Dhikr.fromJson({...valid, 'group': 'unknown'}),
+        throwsA(isA<FormatException>()));
+    expect(() => Dhikr.fromJson({...valid, 'title': ''}),
+        throwsA(isA<FormatException>()));
+    expect(() => Dhikr.fromJson({...valid, 'phrase': 12}),
+        throwsA(isA<FormatException>()));
+    expect(Dhikr.fromJson(valid).count, 3);
+  });
+
   test('daily counters and notification preferences persist', () async {
     final store = MemoryAzkarStore();
     final p = AzkarProgress(store);
