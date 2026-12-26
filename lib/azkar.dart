@@ -67,6 +67,7 @@ Future<List<Dhikr>> loadAzkar() async {
 class AzkarFavorites {
   final LocalStore store;
   final Set<String> keys = {};
+  Future<void> _writeQueue = Future<void>.value();
   AzkarFavorites(this.store);
 
   Future<void> load() async {
@@ -91,13 +92,17 @@ class AzkarFavorites {
 
   Future<void> toggle(Dhikr dhikr) async {
     if (!keys.add(dhikr.key)) keys.remove(dhikr.key);
-    await store.writeSection('azkarFavorites', jsonEncode(keys.toList()));
+    _writeQueue = _writeQueue
+        .catchError((_) {})
+        .then((_) => store.writeSection('azkarFavorites', jsonEncode(keys.toList())));
+    await _writeQueue;
   }
 }
 
 class AzkarProgress {
   final LocalStore store;
   Map<String, Map<String, int>> days = {};
+  Future<void> _writeQueue = Future<void>.value();
   AzkarProgress(this.store);
   Future<void> load() async {
     // Reset before reading: a deleted section must not leave stale counters.
@@ -151,7 +156,11 @@ class AzkarProgress {
     // Keep persisted counters valid even when this API is called outside
     // the screen (for example by imports, tests, or future features).
     (days[today] ??= {})[key] = n < 0 ? 0 : n;
-    await store.writeSection('azkar', jsonEncode(days));
+    // Serialize writes and encode the latest snapshot when each write runs.
+    _writeQueue = _writeQueue
+        .catchError((_) {})
+        .then((_) => store.writeSection('azkar', jsonEncode(days)));
+    await _writeQueue;
   }
 }
 
