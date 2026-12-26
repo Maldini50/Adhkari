@@ -497,7 +497,7 @@ class QuranAudioPlayer {
   int _lastKnownPlaylistIndex = 0;
   List<int> _playlistSourceSurahs = const [];
   int? _lastKnownPlaylistSurah;
-  int _lastKnownPlaylistSurahOffset = 0;
+  int _lastKnownPlaylistSurahOffset = 0;\n  String? _resumePlaylistId;\n  String? _resumePlaylistReciterId;
   late final StreamSubscription<Duration> _resumePositionSubscription;
   late final StreamSubscription<bool> _resumePlayingSubscription;
   late final StreamSubscription<int?> _playlistIndexSubscription;
@@ -569,9 +569,9 @@ class QuranAudioPlayer {
   Future<void> _persistResumePoint() {
     final reciterId = _resumeReciterId;
     final surah = _resumeSurah;
-    if (reciterId == null ||
-        surah == null ||
-        player.processingState == ProcessingState.idle) {
+    final playlistId = _resumePlaylistId;
+    final playlistReciterId = _resumePlaylistReciterId;
+    if (player.processingState == ProcessingState.idle) {
       return Future<void>.value();
     }
     // A completed recording should resume from its beginning next time,
@@ -579,18 +579,41 @@ class QuranAudioPlayer {
     final position = player.processingState == ProcessingState.completed
         ? Duration.zero
         : player.position;
-    final point = QuranResumePoint(
-      reciterId: reciterId,
-      surah: surah,
-      positionMilliseconds: position.inMilliseconds,
-    );
-    final encoded = jsonEncode(point.toJson());
+    final point = reciterId != null && surah != null
+        ? QuranResumePoint(
+            reciterId: reciterId,
+            surah: surah,
+            positionMilliseconds: position.inMilliseconds,
+          )
+        : null;
+    final playlistPoint = playlistId != null &&
+            playlistReciterId != null &&
+            _lastKnownPlaylistSurah != null
+        ? QuranPlaylistResumePoint(
+            playlistId: playlistId,
+            reciterId: playlistReciterId,
+            surah: _lastKnownPlaylistSurah!,
+            surahOffset: _lastKnownPlaylistSurahOffset,
+            positionMilliseconds: position.inMilliseconds,
+          )
+        : null;
+    if (point == null && playlistPoint == null) {
+      return Future<void>.value();
+    }
 
     // Serialize writes so a slow older checkpoint cannot overwrite a newer
     // pause/stop bookmark after it finishes later.
     _resumeWriteQueue = _resumeWriteQueue.then((_) async {
       try {
-        await store.writeSection('quranResume', encoded);
+        if (point != null) {
+          await store.writeSection('quranResume', jsonEncode(point.toJson()));
+        }
+        if (playlistPoint != null) {
+          await store.writeSection(
+            'quranPlaylistResume',
+            jsonEncode(playlistPoint.toJson()),
+          );
+        }
       } catch (_) {
         // Playback must continue even if local resume metadata cannot be saved.
       }
@@ -829,6 +852,8 @@ class QuranAudioPlayer {
       // A multi-surah queue needs per-item tracking; don't overwrite a single
       // chapter bookmark with a position belonging to a different chapter.
       _clearResumeContext();
+      _resumePlaylistId = playlist.id;
+      _resumePlaylistReciterId = reciter.id;
       final catalog = AudioCatalog(store);
       await catalog.load();
       final sources = <AudioSource>[];
@@ -935,6 +960,8 @@ class QuranAudioPlayer {
     looping = false;
     await player.stop();
     _clearResumeContext();
+    _resumePlaylistId = null;
+    _resumePlaylistReciterId = null;
   }
 
   void dispose() {
