@@ -201,6 +201,13 @@ class Alerts {
     final location = tz.getLocation(s.city.zone);
     final now = tz.TZDateTime.now(location);
     final events = buildAlertEvents(s, now);
+
+    // Remove the previous schedule before any optional network work. The
+    // mosque photo can take several seconds to download on a slow connection;
+    // an old prayer notification must not fire during that delay after the
+    // user has changed or disabled a reminder.
+    await plugin.cancelAll();
+
     final android = plugin.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>();
     final exact = await android?.canScheduleExactNotifications() ?? true;
@@ -208,7 +215,6 @@ class Alerts {
             events.any((event) => !event.azkar)
         ? await _loadMosqueImage()
         : null;
-    await plugin.cancelAll();
     for (final e in events.take(Platform.isIOS ? 60 : events.length)) {
       final voice = e.voice;
       await plugin.zonedSchedule(
