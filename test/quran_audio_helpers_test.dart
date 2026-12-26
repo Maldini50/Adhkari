@@ -43,5 +43,20 @@ void main() {
         'mp3_64': {'url': 'http://cdn.mp3quran.net/surah.mp3'},
       }), isNull);
     });
+
+    test('rejects credentials, unexpected ports, fragments and empty paths', () {
+      for (final url in [
+        'https://user@cdn.mp3quran.net/surah.mp3',
+        'https://cdn.mp3quran.net:8443/surah.mp3',
+        'https://cdn.mp3quran.net/surah.mp3#fragment',
+        'https://cdn.mp3quran.net',
+      ]) {
+        expect(
+          mp3QuranAudioUri({'original': {'url': url}}),
+          isNull,
+          reason: 'Unexpectedly accepted $url',
+        );
+      }
+    });
   });
 }
