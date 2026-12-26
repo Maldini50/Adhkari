@@ -433,7 +433,9 @@ class QuranAudioPlayer {
     final reciterId = _resumeReciterId;
     final surah = _resumeSurah;
     if (reciterId == null || surah == null ||
-        player.processingState == ProcessingState.idle) return;
+        player.processingState == ProcessingState.idle) {
+      return;
+    }
     final point = QuranResumePoint(
       reciterId: reciterId,
       surah: surah,
@@ -688,7 +690,6 @@ class QuranAudioPage extends StatefulWidget {
 
 class _QuranAudioPageState extends State<QuranAudioPage> {
   late final AudioCatalog cat = AudioCatalog(widget.store);
-  int _playingSurah = 1;
   QuranFavorites _favorites = const QuranFavorites({});
   List<QuranPlaylist> _playlists = [];
   bool _showFavoritesOnly = false;
@@ -724,7 +725,6 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
       await audio.player.seek(Duration(
         milliseconds: point.positionForDuration(durationMilliseconds),
       ));
-      _playingSurah = point.surah;
       if (mounted) setState(() => selectedSurah = point.surah);
       msg(tr('تم استكمال التلاوة من آخر موضع محفوظ.', 'Resumed from the last saved position.'));
     } catch (_) {
@@ -1221,11 +1221,12 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
                   FilledButton.icon(
                     onPressed: () async {
                       final chapter = widget.corpus.surahs[selectedSurah - 1];
-                      _playingSurah = selectedSurah;
                       final ok = await audio.playSurah(
                           cat.current!, selectedSurah, chapter.count);
-                      if (!ok) msg(tr('لا توجد آيات صوتية متاحة لهذه السورة. أضف روابط أو ملفات مرخصة أولًا.',
-                          'No audio verses are available for this surah. Add authorized links or files first.'));
+                      if (!ok) {
+                        msg(tr('لا توجد آيات صوتية متاحة لهذه السورة. أضف روابط أو ملفات مرخصة أولًا.',
+                            'No audio verses are available for this surah. Add authorized links or files first.'));
+                      }
                     },
                     icon: const Icon(Icons.play_arrow),
                     label: Text(tr('تشغيل السورة', 'Play surah')),
