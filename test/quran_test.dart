@@ -33,6 +33,11 @@ void main() {
     }
     expect(corpus.ayahs.where((a) => a.tafsir == null).length, 6);
   });
+  test('Arabic search normalization ignores harakat and alef variants', () {
+    expect(searchArabic('إِنَّ ٱللَّهَ'), searchArabic('ان الله'));
+    expect(searchArabic('هُدًى'), searchArabic('هدي'));
+    expect(searchArabic('الرَّحْمَٰن'), searchArabic('الرحمن'));
+  });
   test('search indexes display text without changing it', () {
     final a = corpus.ayahs.first;
     final original = a.text;
