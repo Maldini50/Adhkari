@@ -1756,13 +1756,11 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
                               children: [
                                 Text(tr('صلِّ على محمد ﷺ', 'Send blessings upon Muhammad ﷺ'),
                                     style: Theme.of(ctx).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                                Text(tr('ابدأ جلسة تذكير الآن، وتستمر 24 ساعة ثم تتوقف تلقائيًا.', 'Start a reminder session now; it runs for 24 hours, then stops automatically.')),
+                                Text(tr('فعّل التذكير ليصلك بشكل متكرر كل يوم، وسيستمر حتى توقفه بنفسك.', 'Turn reminders on to receive them every day until you stop them yourself.')),
                               ],
                             )),
                             Icon(
-                              s.salawatReminderEnabled &&
-                                      (s.salawatSessionEndMillis ?? 0) >
-                                          DateTime.now().millisecondsSinceEpoch
+                              s.salawatReminderEnabled
                                   ? Icons.notifications_active_rounded
                                   : Icons.notifications_off_outlined,
                               color: Theme.of(ctx).colorScheme.primary,
@@ -1794,7 +1792,7 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
                           ),
                           const SizedBox(height: 14),
                           Text(
-                            tr('مدة التذكير ثابتة لمدة 24 ساعة من وقت البدء.', 'The reminder session always lasts 24 hours from the start.'),
+                            tr('التذكير يتكرر يوميًا حتى تضغط على إيقاف التذكير.', 'Reminders repeat every day until you press Stop reminders.'),
                             style: Theme.of(ctx).textTheme.bodySmall,
                           ),
                           const SizedBox(height: 12),
@@ -1820,15 +1818,12 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
                             },
                           ),
                           const SizedBox(height: 16),
-                          if (s.salawatReminderEnabled &&
-                              (s.salawatSessionEndMillis ?? 0) >
-                                  DateTime.now().millisecondsSinceEpoch)
+                          if (s.salawatReminderEnabled)
                             SizedBox(
                               width: double.infinity,
                               child: FilledButton.icon(
                                 onPressed: () async {
                                   s.salawatReminderEnabled = false;
-                                  s.salawatSessionEndMillis = null;
                                   await changed();
                                   message(tr('تم إيقاف التذكير.', 'Reminder session stopped.'));
                                 },
@@ -1848,10 +1843,8 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
                                   }
                                   await widget.alerts.exactPermission();
                                   s.salawatReminderEnabled = true;
-                                  s.salawatSessionEndMillis =
-                                      DateTime.now().add(const Duration(hours: 24)).millisecondsSinceEpoch;
                                   await changed();
-                                  message(tr('بدأت جلسة الصلاة على النبي ﷺ لمدة 24 ساعة.', 'The 24-hour salawat reminder session has started.'));
+                                  message(tr('تم تشغيل التذكير اليومي بالصلاة على النبي ﷺ.', 'Daily salawat reminders are now enabled.'));
                                 },
                                 icon: const Icon(Icons.play_arrow_rounded),
                                 label: Text(tr('ابدأ التذكير الآن', 'Start reminders now')),
