@@ -67,6 +67,18 @@ class AzkarProgress {
 
   String get today => dayKey(DateTime.now());
   int value(String key) => days[today]?[key] ?? 0;
+
+  int get todayTotal => (days[today]?.values ?? const <int>[]).fold(0, (a, b) => a + b);
+
+  int get lastSevenDaysTotal {
+    final now = DateTime.now();
+    var total = 0;
+    for (int offset = 0; offset < 7; offset++) {
+      final key = dayKey(now.subtract(Duration(days: offset)));
+      total += (days[key]?.values ?? const <int>[]).fold(0, (a, b) => a + b);
+    }
+    return total;
+  }
   Future<void> set(String key, int n) async {
     (days[today] ??= {})[key] = n;
     await store.writeSection('azkar', jsonEncode(days));
@@ -188,6 +200,36 @@ class _AzkarScreenState extends State<AzkarScreen> {
                           all.where((d) => d.group == g).length.toString() +
                               tr(' ذكر', ' entries')),
                       onTap: () => setState(() => group = g))),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(tr('ملخص الذكر', 'Adhkar summary'),
+                      style: Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        Column(children: [
+                          Text('${progress.todayTotal}',
+                            style: Theme.of(context).textTheme.headlineSmall),
+                          Text(tr('اليوم', 'Today')),
+                        ]),
+                        Column(children: [
+                          Text('${progress.lastSevenDaysTotal}',
+                            style: Theme.of(context).textTheme.headlineSmall),
+                          Text(tr('آخر 7 أيام', 'Last 7 days')),
+                        ]),
+                      ],
+                    ),
+                    Text(tr('إجمالي مرات العد المحفوظة، دون أهداف أو تقييم.', 'Saved counter totals only; no goals or scoring.'),
+                      style: Theme.of(context).textTheme.bodySmall),
+                  ],
+                ),
+              ),
+            ),
             const Divider(),
             Text(tr('تنبيهات الأذكار', 'Adhkar reminders'),
                 style: Theme.of(context).textTheme.titleLarge),
