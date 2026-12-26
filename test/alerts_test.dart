@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
-import 'package:adhan/adhan.dart';
 import 'package:adhkari/alerts.dart';
 import 'package:adhkari/prayer.dart';
 import 'package:adhkari/store.dart';
