@@ -101,4 +101,37 @@ void main() {
     await tester.pump();
     expect(find.text('1 / 1'), findsOneWidget);
   });
+
+  testWidgets('adhkar search filters entries by their title', (tester) async {
+    final raw = jsonDecode(File('assets/azkar/azkar.json').readAsStringSync()) as List;
+    final items = raw
+        .map((item) => Dhikr.fromJson(item as Map<String, dynamic>))
+        .toList();
+    final first = items.firstWhere((item) => item.group == 'morning');
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: AzkarScreen(
+          store: MemoryAzkarStore(),
+          settings: Settings(),
+          alerts: Alerts(),
+          ar: false,
+          onSettingsChanged: () async {},
+          loadItems: () async => items,
+        ),
+      ),
+    ));
+    for (var i = 0; i < 20 && find.text('Morning adhkar').evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.tap(find.text('Morning adhkar').first);
+    await tester.pump();
+    for (var i = 0; i < 20 && find.byKey(const ValueKey('azkar-search')).evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.enterText(find.byKey(const ValueKey('azkar-search')), first.title);
+    await tester.pump();
+    expect(find.text(first.title), findsOneWidget);
+    expect(find.text('No adhkar in this view. Favorite an entry or turn off the filter.'), findsNothing);
+  });
+
 }
