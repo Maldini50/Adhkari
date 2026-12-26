@@ -31,7 +31,9 @@ void main() {
     await tester.tap(find.text('المزيد'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('الخصوصية والمصادر'), 350,
-        scrollable: find.byType(Scrollable).first);
+        scrollable: find.descendant(
+            of: find.byType(ListView).first,
+            matching: find.byType(Scrollable)));
     expect(find.text('الخصوصية والمصادر'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
