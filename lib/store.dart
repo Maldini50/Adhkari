@@ -19,7 +19,9 @@ class Settings {
   int hijriAdjustment = 0, imsakMinutes = 10, suhurMinutes = 45;
   bool suhurAlert = false;
   bool salawatReminderEnabled = false;
-  int salawatReminderMinute = 12 * 60;
+  int salawatReminderMinute = 12 * 60; // legacy field; retained for old backups
+  int salawatIntervalMinutes = 5;
+  int? salawatSessionEndMillis;
   int salawatPhraseIndex = 0;
   // 0 means one daily notification; otherwise repeat every five minutes
   // through the selected duration (inclusive), up to thirty minutes.
@@ -56,6 +58,8 @@ class Settings {
         'salawatReminderMinute': salawatReminderMinute,
         'salawatPhraseIndex': salawatPhraseIndex,
         'salawatRepeatMinutes': salawatRepeatMinutes,
+        'salawatIntervalMinutes': salawatIntervalMinutes,
+        'salawatSessionEndMillis': salawatSessionEndMillis,
         'azkarReminders': azkarReminders,
         'voices': voices.map((v) => v.toJson()).toList(),
         'selectedVoices': {
@@ -140,9 +144,19 @@ class Settings {
         : 0;
     final rawSalawatRepeat = j['salawatRepeatMinutes'];
     salawatRepeatMinutes = rawSalawatRepeat is int &&
-            const [0, 5, 10, 15, 20, 25, 30].contains(rawSalawatRepeat)
+            const [5, 10, 15, 20, 25, 30].contains(rawSalawatRepeat)
         ? rawSalawatRepeat
-        : 0;
+        : 30;
+    final rawSalawatInterval = j['salawatIntervalMinutes'];
+    salawatIntervalMinutes = rawSalawatInterval is int &&
+            const [1, 2, 5, 10, 15].contains(rawSalawatInterval)
+        ? rawSalawatInterval
+        : 5;
+    final rawSalawatEnd = j['salawatSessionEndMillis'];
+    salawatSessionEndMillis = rawSalawatEnd is int && rawSalawatEnd > 0
+        ? rawSalawatEnd
+        : null;
+    if (salawatSessionEndMillis == null) salawatReminderEnabled = false;
     final rawReminders = j['azkarReminders'];
     // Keep only supported reminder types. "after" is an opt-in
     // sentinel (0), while the other groups store a local minute-of-day.
