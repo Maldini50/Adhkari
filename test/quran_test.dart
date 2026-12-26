@@ -111,4 +111,34 @@ class MemorySections extends LocalStore {
   Future<void> writeSection(String name, String json) async {
     values[name] = json;
   }
+  test('online recitation falls back to valid medium quality URL', () {
+    expect(
+      mp3QuranAudioUri({
+        'original': {'url': 'not a valid trusted URL'},
+        'mp3_64': {'url': 'https://cdn.mp3quran.net/audio/test.mp3'},
+      }),
+      Uri.parse('https://cdn.mp3quran.net/audio/test.mp3'),
+    );
+  });
+
+  test('online recitation prefers original quality when trusted', () {
+    expect(
+      mp3QuranAudioUri({
+        'original': {'url': 'https://cdn.mp3quran.net/audio/original.mp3'},
+        'mp3_64': {'url': 'https://cdn.mp3quran.net/audio/medium.mp3'},
+      }),
+      Uri.parse('https://cdn.mp3quran.net/audio/original.mp3'),
+    );
+  });
+
+  test('online recitation rejects untrusted hosts and insecure URLs', () {
+    expect(
+      mp3QuranAudioUri({
+        'original': {'url': 'http://cdn.mp3quran.net/audio/original.mp3'},
+        'mp3_64': {'url': 'https://example.com/audio/medium.mp3'},
+      }),
+      isNull,
+    );
+  });
+
 }
