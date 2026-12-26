@@ -843,7 +843,8 @@ class QuranAudioPlayer {
       if (sources.isEmpty) return false;
       // The rebuilt queue may omit unavailable recordings, so keep the
       // requested index within the actual source list before seeking.
-      final safeInitialIndex = initialIndex.clamp(0, sources.length - 1);
+      final safeInitialIndex =
+          initialIndex.clamp(0, sources.length - 1).toInt();
       _lastKnownPlaylistIndex = safeInitialIndex;
       await player.setAudioSources(
         sources,
