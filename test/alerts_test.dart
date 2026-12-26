@@ -32,36 +32,15 @@ void main() {
     }
   });
 
-  test('salawat reminders repeat continuously across the six-day queue', () {
-    final location = tz.getLocation('Africa/Cairo');
-    final now = tz.TZDateTime(location, 2026, 12, 26, 8);
-    final settings = Settings()
-      ..salawatReminderEnabled = true
-      ..salawatIntervalMinutes = 5;
-    final events = buildAlertEvents(settings, now)
-        .where((event) => event.salawat)
-        .toList();
-
-    expect(events, hasLength(1728));
-    expect(events.first.at.difference(now), const Duration(minutes: 5));
-    expect(events.last.at.difference(now), const Duration(days: 6) - const Duration(minutes: 5));
-    expect(events.map((event) => event.id).toSet().length, events.length);
-  });
-
-  test('salawat reminders use the selected interval', () {
-    final location = tz.getLocation('Africa/Cairo');
-    final now = tz.TZDateTime(location, 2026, 12, 26, 8, 7);
+  test('salawat reminders are managed as a persistent recurring setting', () {
     final settings = Settings()
       ..salawatReminderEnabled = true
       ..salawatIntervalMinutes = 10;
-    final events = buildAlertEvents(settings, now)
-        .where((event) => event.salawat)
-        .toList();
-
-    expect(events.first.at.minute, 17);
-    expect(events[1].at.difference(events.first.at),
-        const Duration(minutes: 10));
-    expect(events.last.at.isBefore(now.add(const Duration(days: 6))), isTrue);
+    expect(settings.salawatReminderEnabled, isTrue);
+    expect(settings.salawatIntervalMinutes, 10);
+    expect(buildAlertEvents(settings,
+        tz.TZDateTime(tz.getLocation('Africa/Cairo'), 2026, 12, 26, 8))
+        .where((event) => event.salawat), isEmpty);
   });
 
   test('disabling prayer and adhkar reminders produces no events', () {
