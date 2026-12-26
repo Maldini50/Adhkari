@@ -429,6 +429,11 @@ class QuranAudioPlayer {
     _resumeSurah = surah;
   }
 
+  void _clearResumeContext() {
+    _resumeReciterId = null;
+    _resumeSurah = null;
+  }
+
   Future<void> _persistResumePoint() async {
     final reciterId = _resumeReciterId;
     final surah = _resumeSurah;
@@ -448,6 +453,8 @@ class QuranAudioPlayer {
     }
   }
   Future<bool> play(Ayah a) async {
+    // A single-ayah tap must not overwrite a previous surah bookmark.
+    _clearResumeContext();
     try {
       final savedOnlineRecitation = await store.readSection('onlineRecitation');
       if (savedOnlineRecitation != null &&
@@ -482,6 +489,7 @@ class QuranAudioPlayer {
   /// MP3Quran v4 exposes the complete surah URL at /surahs/{number};
   /// the previous /clip request was not a documented playback endpoint.
   Future<bool> _playOnlineAyah(Ayah ayah) async {
+    _clearResumeContext();
     String? code;
     try {
       final saved = await store.readSection('onlineRecitation');
@@ -601,8 +609,7 @@ class QuranAudioPlayer {
     try {
       // A multi-surah queue needs per-item tracking; don't overwrite a single
       // chapter bookmark with a position belonging to a different chapter.
-      _resumeReciterId = null;
-      _resumeSurah = null;
+      _clearResumeContext();
       final catalog = AudioCatalog(store);
       await catalog.load();
       final sources = <AudioSource>[];
@@ -654,6 +661,7 @@ class QuranAudioPlayer {
   }
 
   Future<void> playRemote(String url) async {
+    _clearResumeContext();
     final uri = Uri.tryParse(url);
     if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
       throw const FormatException('Invalid audio URL');
@@ -669,8 +677,10 @@ class QuranAudioPlayer {
   }
 
   Future<void> stop() async {
+    await _persistResumePoint();
     looping = false;
     await player.stop();
+    _clearResumeContext();
   }
 
   void dispose() {
