@@ -36,11 +36,17 @@ class _OnlineRecitersCardState extends State<OnlineRecitersCard> {
   bool loadingRecitations = false;
   bool playing = false;
   String? error;
+  int _searchRequest = 0;
+  int _reciterRequest = 0;
+  int _playRequest = 0;
 
   String tr(String ar, String en) => widget.ar ? ar : en;
 
   @override
   void dispose() {
+    _searchRequest++;
+    _reciterRequest++;
+    _playRequest++;
     search.dispose();
     super.dispose();
   }
@@ -81,8 +87,13 @@ class _OnlineRecitersCardState extends State<OnlineRecitersCard> {
       setState(() => error = tr('اكتب اسم القارئ أولًا.', 'Enter a reciter name first.'));
       return;
     }
+    final requestId = ++_searchRequest;
+    _reciterRequest++;
+    _playRequest++;
     setState(() {
       searching = true;
+      loadingRecitations = false;
+      playing = false;
       error = null;
       reciters = [];
       recitations = [];
@@ -100,7 +111,7 @@ class _OnlineRecitersCardState extends State<OnlineRecitersCard> {
           .map((e) => Map<String, dynamic>.from(e))
           .where((e) => e['code'] is String && e['name'] is String)
           .toList();
-      if (!mounted) return;
+      if (!mounted || requestId != _searchRequest) return;
       setState(() {
         reciters = results;
         if (results.isEmpty) {
@@ -109,18 +120,22 @@ class _OnlineRecitersCardState extends State<OnlineRecitersCard> {
         }
       });
     } catch (_) {
-      if (mounted) {
+      if (mounted && requestId == _searchRequest) {
         setState(() => error = tr(
             'تعذر الاتصال بمكتبة القراء. راجع الإنترنت وحاول تاني.',
             'Could not reach the reciter catalogue. Check your connection and retry.'));
       }
     } finally {
-      if (mounted) setState(() => searching = false);
+      if (mounted && requestId == _searchRequest) {
+        setState(() => searching = false);
+      }
     }
   }
 
   Future<void> chooseReciter(Map<String, dynamic> reciter) async {
     final code = reciter['code'] as String;
+    final requestId = ++_reciterRequest;
+    _playRequest++;
     setState(() {
       selectedReciter = code;
       selectedReciterName = reciter['name'] as String?;
@@ -139,7 +154,7 @@ class _OnlineRecitersCardState extends State<OnlineRecitersCard> {
           .map((e) => Map<String, dynamic>.from(e))
           .where((e) => e['code'] is String)
           .toList();
-      if (!mounted) return;
+      if (!mounted || requestId != _reciterRequest) return;
       final firstCode =
           results.isNotEmpty ? results.first['code'] as String : null;
       setState(() {
@@ -152,18 +167,22 @@ class _OnlineRecitersCardState extends State<OnlineRecitersCard> {
       });
       await widget.onRecitationSelected?.call(firstCode ?? '');
     } catch (_) {
-      if (mounted) {
+      if (mounted && requestId == _reciterRequest) {
         setState(() => error = tr('تعذر تحميل الروايات المتاحة.',
             'Could not load this reciter’s available recitations.'));
       }
     } finally {
-      if (mounted) setState(() => loadingRecitations = false);
+      if (mounted && requestId == _reciterRequest) {
+        setState(() => loadingRecitations = false);
+      }
     }
   }
 
   Future<void> playSelected() async {
     final code = selectedRecitation;
     if (code == null || playing) return;
+    final requestId = ++_playRequest;
+    final surahNumber = widget.surahNumber;
     setState(() {
       playing = true;
       error = null;
@@ -178,23 +197,29 @@ class _OnlineRecitersCardState extends State<OnlineRecitersCard> {
       if (files is! Map) throw const FormatException('Missing audio files');
       final original = files['original'];
       final medium = files['mp3_64'];
-      final url = original is Map
-          ? original['url']
-          : medium is Map
-              ? medium['url']
-              : null;
-      if (url is! String || Uri.tryParse(url)?.scheme != 'https') {
+      final originalUrl = original is Map ? original['url'] : null;
+      final mediumUrl = medium is Map ? medium['url'] : null;
+      final url = originalUrl is String && originalUrl.isNotEmpty
+          ? originalUrl
+          : mediumUrl;
+      final audioUri = url is String ? Uri.tryParse(url) : null;
+      if (audioUri == null ||
+          audioUri.scheme != 'https' ||
+          audioUri.host.isEmpty) {
         throw const FormatException('Invalid audio URL');
       }
-      await widget.onPlay(url);
+      if (!mounted || requestId != _playRequest) return;
+      await widget.onPlay(audioUri.toString());
     } catch (_) {
-      if (mounted) {
+      if (mounted && requestId == _playRequest) {
         setState(() => error = tr(
             'التسجيل ده مش متاح للسورة دي أو حصل خطأ في التشغيل. جرّب قارئ أو رواية تانية.',
             'This surah is unavailable for this recitation, or playback failed. Try another reciter or recitation.'));
       }
     } finally {
-      if (mounted) setState(() => playing = false);
+      if (mounted && requestId == _playRequest) {
+        setState(() => playing = false);
+      }
     }
   }
 
