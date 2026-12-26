@@ -140,6 +140,7 @@ class _AzkarScreenState extends State<AzkarScreen> {
   String? group;
   int prayer = 0;
   bool onlyFavorites = false;
+  double textScale = 1.0;
   String searchQuery = '';
 
   String tr(String a, String e) => widget.ar ? a : e;
@@ -333,6 +334,29 @@ class _AzkarScreenState extends State<AzkarScreen> {
               onSelected: (v) => setState(() => onlyFavorites = v),
             ),
           ),
+          Row(
+            children: [
+              const Icon(Icons.text_fields),
+              const SizedBox(width: 8),
+              Text(tr('حجم الخط', 'Text size')),
+              Expanded(
+                child: Slider(
+                  key: const ValueKey('azkar-text-size'),
+                  min: 1.0,
+                  max: 2.0,
+                  divisions: 4,
+                  value: textScale,
+                  label: (textScale * 100).round().toString() + '%',
+                  onChanged: (value) => setState(() => textScale = value),
+                ),
+              ),
+              IconButton(
+                tooltip: tr('إعادة حجم الخط', 'Reset text size'),
+                onPressed: () => setState(() => textScale = 1.0),
+                icon: const Icon(Icons.restart_alt),
+              ),
+            ],
+          ),
           if (entries.isEmpty)
             Padding(
               padding: const EdgeInsets.all(20),
@@ -399,8 +423,16 @@ class _AzkarScreenState extends State<AzkarScreen> {
                           Directionality(
                               textDirection: TextDirection.rtl,
                               child: SelectableText(d.phrase ?? d.narration,
-                                  style:
-                                      Theme.of(context).textTheme.titleMedium,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium
+                                      ?.copyWith(
+                                          fontSize: (Theme.of(context)
+                                                      .textTheme
+                                                      .titleMedium
+                                                      ?.fontSize ??
+                                                  16) *
+                                              textScale),
                                   textAlign: TextAlign.start)),
                           const SizedBox(height: 8),
                           Row(children: [
