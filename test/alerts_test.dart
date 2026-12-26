@@ -43,6 +43,34 @@ void main() {
         .where((event) => event.salawat), isEmpty);
   });
 
+  test('salawat interval accepts only the three supported repeat choices', () {
+    for (final interval in [5, 10, 15]) {
+      final settings = Settings()..salawatIntervalMinutes = interval;
+      expect(salawatIntervalFor(settings), interval);
+    }
+    for (final interval in [-1, 0, 1, 7, 30, 1440]) {
+      final settings = Settings()..salawatIntervalMinutes = interval;
+      expect(salawatIntervalFor(settings), 5);
+    }
+  });
+
+  test('salawat phrase selection is bounded and follows app language', () {
+    final arabic = Settings()
+      ..language = 'ar'
+      ..salawatPhraseIndex = 2;
+    expect(salawatPhraseFor(arabic), salawatPhrasesAr[2]);
+
+    final english = Settings()
+      ..language = 'en'
+      ..salawatPhraseIndex = 999;
+    expect(salawatPhraseFor(english), salawatPhrasesEn.last);
+
+    final invalid = Settings()
+      ..language = 'ar'
+      ..salawatPhraseIndex = -99;
+    expect(salawatPhraseFor(invalid), salawatPhrasesAr.first);
+  });
+
   test('disabling prayer and adhkar reminders produces no events', () {
     final settings = Settings();
     final now = tz.TZDateTime(tz.getLocation('Africa/Cairo'), 2026, 12, 26);
