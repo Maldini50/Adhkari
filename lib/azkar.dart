@@ -11,16 +11,52 @@ class Dhikr {
   final String key, group, id, title, narration, grade, reference;
   final String? phrase;
   final int count;
-  Dhikr.fromJson(Map<String, dynamic> j)
-      : key = j['key'],
-        group = j['group'],
-        id = j['id'],
-        title = j['title'],
-        narration = j['narration'],
-        grade = j['grade'],
-        reference = j['reference'],
-        phrase = j['phrase'],
-        count = j['count'];
+  factory Dhikr.fromJson(Map<String, dynamic> j) {
+    String requiredText(String field) {
+      final value = j[field];
+      if (value is! String || value.trim().isEmpty) {
+        throw FormatException('Invalid adhkar entry: "$field" must be a non-empty string.');
+      }
+      return value;
+    }
+
+    final group = requiredText('group');
+    if (!azkarGroups.contains(group)) {
+      throw FormatException('Invalid adhkar entry: unknown group "$group".');
+    }
+    final count = j['count'];
+    if (count is! int || count < 1) {
+      throw const FormatException('Invalid adhkar entry: "count" must be a positive integer.');
+    }
+    final phrase = j['phrase'];
+    if (phrase != null && phrase is! String) {
+      throw const FormatException('Invalid adhkar entry: "phrase" must be text or null.');
+    }
+
+    return Dhikr(
+      key: requiredText('key'),
+      group: group,
+      id: requiredText('id'),
+      title: requiredText('title'),
+      narration: requiredText('narration'),
+      grade: requiredText('grade'),
+      reference: requiredText('reference'),
+      phrase: phrase as String?,
+      count: count,
+    );
+  }
+
+  const Dhikr({
+    required this.key,
+    required this.group,
+    required this.id,
+    required this.title,
+    required this.narration,
+    required this.grade,
+    required this.reference,
+    required this.phrase,
+    required this.count,
+  });
 }
 
 Future<List<Dhikr>> loadAzkar() async {
