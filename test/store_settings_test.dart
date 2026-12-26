@@ -82,5 +82,60 @@ void main() {
         throwsFormatException,
       );
     });
+
+    test('clamps unsafe numeric values and ignores malformed optional settings', () {
+      final settings = Settings()
+        ..load({
+          ...Settings().toJson(),
+          'language': 'xx',
+          'theme': 'neon',
+          'scale': 9.5,
+          'advance': 500,
+          'hijriAdjustment': 99,
+          'imsakMinutes': -20,
+          'suhurMinutes': 999,
+          'suhurAlert': 'yes',
+          'azkarReminders': {
+            'morning': 360,
+            'evening': -1,
+            'sleep': 2000,
+            'invalid': 'later',
+          },
+          'offsets': {'fajr': 90},
+          'alerts': {'fajr': 'enabled'},
+          'reminders': {'fajr': true},
+        });
+
+      expect(settings.language, 'ar');
+      expect(settings.theme, 'system');
+      expect(settings.textScale, 1.6);
+      expect(settings.advance, 60);
+      expect(settings.hijriAdjustment, 2);
+      expect(settings.imsakMinutes, 0);
+      expect(settings.suhurMinutes, 180);
+      expect(settings.suhurAlert, isFalse);
+      expect(settings.azkarReminders, {'morning': 360});
+      expect(settings.offsets[Salat.fajr], 30);
+      expect(settings.alerts[Salat.fajr], isFalse);
+      expect(settings.reminders[Salat.fajr], isTrue);
+    });
+
+    test('uses safe defaults for non-finite or wrongly typed settings', () {
+      final settings = Settings()
+        ..load({
+          ...Settings().toJson(),
+          'scale': double.nan,
+          'advance': 'soon',
+          'hijriAdjustment': 'tomorrow',
+          'imsakMinutes': 2.5,
+          'suhurMinutes': null,
+        });
+
+      expect(settings.textScale, 1.0);
+      expect(settings.advance, 10);
+      expect(settings.hijriAdjustment, 0);
+      expect(settings.imsakMinutes, 10);
+      expect(settings.suhurMinutes, 45);
+    });
   });
 }
