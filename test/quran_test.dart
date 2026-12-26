@@ -92,6 +92,14 @@ void main() {
     );
   });
 
+  test('playlist resume maps a saved surah and track offset after missing items', () {
+    final rebuiltSources = [1, 1, 3, 3, 3, 5, 5];
+    expect(playlistResumeIndex(rebuiltSources, 3, 0), 2);
+    expect(playlistResumeIndex(rebuiltSources, 3, 2), 4);
+    expect(playlistResumeIndex(rebuiltSources, 2, 0), isNull);
+    expect(playlistResumeIndex(rebuiltSources, 3, -1), isNull);
+  });
+
   test('reading plan covers all pages', () async {
     final state = QuranState(MemorySections());
     await state.setPlan(30);
