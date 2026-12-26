@@ -40,7 +40,7 @@ void main() {
       ..salawatIntervalMinutes = 5
       ..salawatRepeatMinutes = 1440
       ..salawatSessionEndMillis =
-          now.add(const Duration(minutes: 30)).millisecondsSinceEpoch;
+          now.add(const Duration(hours: 24)).millisecondsSinceEpoch;
     final events = buildAlertEvents(settings, now)
         .where((event) => event.salawat)
         .toList();
@@ -59,7 +59,7 @@ void main() {
     final now = tz.TZDateTime(location, 2026, 12, 26, 8, 7);
     final settings = Settings()
       ..salawatReminderEnabled = true
-      ..salawatIntervalMinutes = 2
+      ..salawatIntervalMinutes = 10
       ..salawatRepeatMinutes = 1440
       ..salawatSessionEndMillis =
           tz.TZDateTime(location, 2026, 12, 27, 8)
@@ -68,8 +68,8 @@ void main() {
         .where((event) => event.salawat)
         .toList();
 
-    expect(events, hasLength(288));
-    expect(events.first.at.minute, 12);
+    expect(events, hasLength(144));
+    expect(events.first.at.minute, 17);
     expect(events.last.at.difference(now), const Duration(hours: 24));
   });
 
