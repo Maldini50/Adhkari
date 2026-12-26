@@ -104,11 +104,20 @@ List<AlertEvent> buildAlertEvents(Settings s, tz.TZDateTime now) {
       if (minute >= 0 && minute < 24 * 60) {
         final at = tz.TZDateTime(
           location, day.year, day.month, day.day, minute ~/ 60, minute % 60);
-        if (at.isAfter(now)) {
-          final phrases = ar ? salawatPhrasesAr : salawatPhrasesEn;
-          final phraseIndex = s.salawatPhraseIndex.clamp(0, phrases.length - 1);
+        final phrases = ar ? salawatPhrasesAr : salawatPhrasesEn;
+        final phraseIndex = s.salawatPhraseIndex.clamp(0, phrases.length - 1);
+        final repeatMinutes = const [0, 5, 10, 15, 20, 25, 30]
+                .contains(s.salawatRepeatMinutes)
+            ? s.salawatRepeatMinutes
+            : 0;
+        // Duration is inclusive: 30 minutes means notifications at 0, 5,
+        // 10, 15, 20, 25 and 30 minutes from the chosen daily start time.
+        for (var offset = 0; offset <= repeatMinutes; offset += 5) {
+          final reminderAt = at.add(Duration(minutes: offset));
+          if (!reminderAt.isAfter(now)) continue;
           events.add(AlertEvent(
-            4000 + d, at,
+            4000 + d * 10 + offset ~/ 5,
+            reminderAt,
             ar ? 'تذكير بالصلاة على النبي ﷺ' : 'Salawat reminder',
             phrases[phraseIndex],
             salawat: true,
