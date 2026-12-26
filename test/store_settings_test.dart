@@ -21,7 +21,8 @@ void main() {
         ..suhurAlert = true
         ..salawatReminderEnabled = true
         ..salawatReminderMinute = 8 * 60 + 30
-        ..salawatPhraseIndex = 2;
+        ..salawatPhraseIndex = 2
+        ..salawatRepeatMinutes = 30;
 
       final restored = Settings()..load(original.toJson());
 
@@ -37,6 +38,7 @@ void main() {
       expect(restored.salawatReminderEnabled, isTrue);
       expect(restored.salawatReminderMinute, 8 * 60 + 30);
       expect(restored.salawatPhraseIndex, 2);
+      expect(restored.salawatRepeatMinutes, 30);
     });
 
     test('restores a valid custom city and its time zone', () {
@@ -124,6 +126,7 @@ void main() {
       expect(settings.salawatReminderEnabled, isFalse);
       expect(settings.salawatReminderMinute, 12 * 60);
       expect(settings.salawatPhraseIndex, 0);
+      expect(settings.salawatRepeatMinutes, 0);
       expect(settings.azkarReminders, {'morning': 360});
       expect(settings.offsets[Salat.fajr], 30);
       expect(settings.alerts[Salat.fajr], isFalse);
