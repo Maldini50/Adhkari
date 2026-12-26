@@ -432,7 +432,8 @@ class QuranAudioPlayer {
   Future<void> _persistResumePoint() async {
     final reciterId = _resumeReciterId;
     final surah = _resumeSurah;
-    if (reciterId == null || surah == null) return;
+    if (reciterId == null || surah == null ||
+        player.processingState == ProcessingState.idle) return;
     final point = QuranResumePoint(
       reciterId: reciterId,
       surah: surah,
