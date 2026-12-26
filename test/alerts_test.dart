@@ -116,7 +116,8 @@ void main() {
 
     expect(fajrAlert.voice, 'mecca');
     expect(fajrReminder.voice, isNull);
-    expect(fajrAlert.body, 'حان وقت الصلاة');
+    expect(fajrAlert.title, 'حان الآن وقت أذان الفجر');
+    expect(fajrAlert.body, 'حان الآن وقت الصلاة');
     expect(fajrReminder.body, 'اقترب موعد الصلاة');
     expect(fajrReminder.at.isBefore(fajrAlert.at), isTrue);
   });
