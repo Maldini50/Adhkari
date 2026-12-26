@@ -480,6 +480,8 @@ class QuranAudioPlayer {
   int? _resumeSurah;
   DateTime _lastResumeWrite = DateTime.fromMillisecondsSinceEpoch(0);
   Future<void> _resumeWriteQueue = Future<void>.value();
+  Future<bool> Function()? _retryPlayback;
+  bool _retryingPlayback = false;
   late final StreamSubscription<Duration> _resumePositionSubscription;
   late final StreamSubscription<bool> _resumePlayingSubscription;
 
@@ -517,6 +519,22 @@ class QuranAudioPlayer {
     unawaited(player.play().catchError((Object _) {}));
   }
 
+  /// Rebuild the last selected source after a transient network/audio failure.
+  /// The retry uses the current position for surahs so an interruption does
+  /// not force the listener back to the beginning.
+  Future<bool> retryLastPlayback() async {
+    final retry = _retryPlayback;
+    if (retry == null || _retryingPlayback) return false;
+    _retryingPlayback = true;
+    try {
+      return await retry();
+    } catch (_) {
+      return false;
+    } finally {
+      _retryingPlayback = false;
+    }
+  }
+
   Future<void> _persistResumePoint() {
     final reciterId = _resumeReciterId;
     final surah = _resumeSurah;
@@ -550,6 +568,7 @@ class QuranAudioPlayer {
   }
 
   Future<bool> play(Ayah a) async {
+    _retryPlayback = () => play(a);
     // A single-ayah tap must not overwrite a previous surah bookmark.
     _clearResumeContext();
     try {
@@ -651,6 +670,12 @@ class QuranAudioPlayer {
     int verseCount, {
     Duration initialPosition = Duration.zero,
   }) async {
+    _retryPlayback = () => playSurah(
+          reciter,
+          surah,
+          verseCount,
+          initialPosition: player.position,
+        );
     try {
       final catalog = AudioCatalog(store);
       await catalog.load();
@@ -804,6 +829,14 @@ class QuranAudioPlayer {
   }
 
   Future<void> playRemote(String url) async {
+    _retryPlayback = () async {
+      try {
+        await playRemote(url);
+        return true;
+      } catch (_) {
+        return false;
+      }
+    };
     _clearResumeContext();
     final uri = Uri.tryParse(url);
     if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
@@ -820,6 +853,7 @@ class QuranAudioPlayer {
   }
 
   Future<void> stop() async {
+    _retryPlayback = null;
     await _persistResumePoint();
     looping = false;
     await player.stop();
@@ -1097,10 +1131,27 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
                 if (error == null) return const SizedBox.shrink();
                 return Padding(
                   padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    tr('تعذر تشغيل التلاوة: ${error.message}',
-                        'Playback failed: ${error.message}'),
-                    style: TextStyle(color: Theme.of(context).colorScheme.error),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        tr('تعذر تشغيل التلاوة: ${error.message}',
+                            'Playback failed: ${error.message}'),
+                        style: TextStyle(color: Theme.of(context).colorScheme.error),
+                      ),
+                      TextButton.icon(
+                        onPressed: () async {
+                          final ok = await audio.retryLastPlayback();
+                          if (!mounted) return;
+                          if (!ok) {
+                            msg(tr('لم تنجح إعادة المحاولة. تحقق من الإنترنت أو جرّب تسجيلًا آخر.',
+                                'Retry failed. Check your connection or try another recording.'));
+                          }
+                        },
+                        icon: const Icon(Icons.refresh),
+                        label: Text(tr('إعادة تشغيل التلاوة', 'Retry playback')),
+                      ),
+                    ],
                   ),
                 );
               },
