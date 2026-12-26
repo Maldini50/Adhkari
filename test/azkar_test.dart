@@ -267,4 +267,27 @@ void main() {
     expect(find.text('No matching results found.'), findsOneWidget);
   });
 
+
+  test('settings discard unsupported or invalid adhkar reminder values', () {
+    final settings = Settings()
+      ..load({
+        'azkarReminders': {
+          'morning': 360,
+          'evening': 1439,
+          'sleep': 1440,
+          'after': 0,
+          'unknown': 120,
+          'after-invalid': 0,
+        },
+      });
+
+    expect(settings.azkarReminders, {
+      'morning': 360,
+      'evening': 1439,
+      'after': 0,
+    });
+    final restored = Settings()..load(settings.toJson());
+    expect(restored.azkarReminders, settings.azkarReminders);
+  });
+
 }
