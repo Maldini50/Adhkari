@@ -1,3 +1,4 @@
+import 'dart:convert';
 /// Versioned, validated data model for user-created multi-surah playlists.
 class QuranPlaylist {
   final String id;
@@ -45,4 +46,39 @@ class QuranPlaylist {
 
 void _validateSurah(int surah) {
   if (surah < 1 || surah > 114) throw RangeError.range(surah, 1, 114, 'surah');
+}
+
+
+/// Local persistence for named playlists. Data stays in the app's SQLite sections.
+class QuranPlaylistLibrary {
+  final dynamic store;
+  QuranPlaylistLibrary(this.store);
+
+  Future<List<QuranPlaylist>> load() async {
+    final raw = await store.readSection('quranPlaylists') as String?;
+    if (raw == null) return [];
+    final decoded = jsonDecode(raw);
+    if (decoded is! Map<String, dynamic> || decoded['version'] != 1 ||
+        decoded['items'] is! List) {
+      throw const FormatException('Invalid Quran playlist library');
+    }
+    final items = (decoded['items'] as List)
+        .map((item) => QuranPlaylist.fromJson(Map<String, dynamic>.from(item as Map)))
+        .toList();
+    if (items.map((item) => item.id).toSet().length != items.length) {
+      throw const FormatException('Duplicate playlist ID');
+    }
+    return items;
+  }
+
+  Future<void> save(List<QuranPlaylist> playlists) async {
+    final ids = playlists.map((item) => item.id).toSet();
+    if (ids.length != playlists.length) {
+      throw const FormatException('Duplicate playlist ID');
+    }
+    await store.writeSection('quranPlaylists', jsonEncode({
+      'version': 1,
+      'items': playlists.map((item) => item.toJson()).toList(),
+    }));
+  }
 }
