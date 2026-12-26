@@ -1278,7 +1278,6 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
               stream: audio.player.errorStream,
               builder: (context, snapshot) {
                 if (!snapshot.hasData) return const SizedBox.shrink();
-                final error = snapshot.data!;
                 return Container(
                   width: double.infinity,
                   margin: const EdgeInsets.only(bottom: 8),
