@@ -132,8 +132,10 @@ void main() {
         tz.TZDateTime(tz.getLocation('Africa/Cairo'), 2026, 12, 26, 0);
     final events = buildAlertEvents(settings, now);
 
-    expect(events.map((event) => event.id), contains(1000 + 4 * 2));
-    expect(events.map((event) => event.id), contains(1000 + 4 * 2 + 1));
+    // Salat.values is ordered Fajr, Dhuhr, Asr, Maghrib, Isha.
+    // Asr's alert is ID 1004; Maghrib's advance reminder is ID 1007.
+    expect(events.map((event) => event.id), contains(1004));
+    expect(events.map((event) => event.id), contains(1007));
     expect(events.map((event) => event.id), isNot(contains(1000)));
     expect(events.map((event) => event.id), isNot(contains(1001)));
     expect(events.length, 2);
