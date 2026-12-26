@@ -972,23 +972,28 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
   }
 
   Future<void> _loadSavedOnlineRecitation() async {
+    String? saved;
     try {
       final raw = await widget.store.readSection('onlineRecitation');
-      String? saved;
       if (raw != null && raw.isNotEmpty) {
         final decoded = jsonDecode(raw);
         if (decoded is String && decoded.trim().isNotEmpty) {
           saved = decoded.trim();
         }
       }
-      // Select a default Hafs recitation on first launch. The online
-      // catalogue will validate the reciter and recitation before playback.
-      saved ??= 'mahmoud-husary/r1';
-      await widget.store.writeSection('onlineRecitation', jsonEncode(saved));
-      if (mounted) setState(() => _savedOnlineRecitation = saved);
     } catch (_) {
-      // Keep the page usable if the preference store is unavailable.
+      // A temporary preference-store failure must not hide online playback.
     }
+
+    // MP3Quran v4 documents this stable code as Mahmoud Khalil Al-Hussary,
+    // Hafs 'an Asim. The online catalogue validates it before playback.
+    saved ??= 'mahmoud-husary/r1';
+    if (mounted) setState(() => _savedOnlineRecitation = saved);
+
+    // Keep the UI usable even if persisting the first-run default fails.
+    try {
+      await widget.store.writeSection('onlineRecitation', jsonEncode(saved));
+    } catch (_) {}
   }
 
   Future<void> _resumeLastRecitation() async {
