@@ -47,4 +47,32 @@ void main() {
     expect(events.where((event) => event.title == 'أذكار المساء'), isEmpty);
     expect(events.where((event) => event.title == 'أذكار النوم'), isNotEmpty);
   });
+  test('midnight reminders are scheduled on the next local calendar day', () {
+    final settings = Settings()
+      ..azkarReminders = {'morning': 5};
+    final now =
+        tz.TZDateTime(tz.getLocation('Africa/Cairo'), 2026, 12, 26, 23, 59);
+    final events = buildAlertEvents(settings, now);
+    final morning = events.firstWhere((event) => event.title == 'أذكار الصباح');
+    expect(morning.at.year, 2026);
+    expect(morning.at.month, 12);
+    expect(morning.at.day, 27);
+    expect(morning.at.hour, 0);
+    expect(morning.at.minute, 5);
+  });
+
+  test('daily adhkar reminder keeps its local wall-clock time across DST', () {
+    final settings = Settings()
+      ..customCity = const City('لندن', 'London', 51.5074, -0.1278,
+          'Europe/London')
+      ..azkarReminders = {'morning': 6 * 60};
+    final now =
+        tz.TZDateTime(tz.getLocation('Europe/London'), 2026, 3, 28, 23, 30);
+    final events = buildAlertEvents(settings, now);
+    final morning = events.firstWhere((event) => event.title == 'أذكار الصباح');
+    expect(morning.at.day, 29);
+    expect(morning.at.hour, 6);
+    expect(morning.at.timeZoneOffset, const Duration(hours: 1));
+  });
+
 }
