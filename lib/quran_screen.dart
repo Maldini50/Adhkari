@@ -91,12 +91,66 @@ class _QuranScreenState extends State<QuranScreen> {
         final range = state.todayPlan();
         return ListView(padding: const EdgeInsets.all(16), children: [
           Card(
-              child: ListTile(
-                  leading: const Icon(Icons.menu_book),
-                  title: Text(tr('متابعة القراءة', 'Resume reading')),
-                  subtitle:
-                      Text(tr('صفحة ', 'Page ') + state.lastPage.toString()),
-                  onTap: () => open(c))),
+            margin: EdgeInsets.zero,
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => open(c),
+              child: Ink(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: AlignmentDirectional.topStart,
+                    end: AlignmentDirectional.bottomEnd,
+                    colors: [
+                      Theme.of(context).colorScheme.primary,
+                      Theme.of(context).colorScheme.primary.withValues(alpha: .82),
+                    ],
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 54,
+                        height: 54,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: .16),
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: const Icon(
+                          Icons.menu_book_rounded,
+                          color: Colors.white,
+                          size: 29,
+                        ),
+                      ),
+                      const SizedBox(width: 15),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              tr('أكمل من حيث وصلت', 'Continue where you left off'),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 16,
+                              ),
+                            ),
+                            const SizedBox(height: 5),
+                            Text(
+                              tr('آخر صفحة: ', 'Last page: ') + state.lastPage.toString(),
+                              style: const TextStyle(color: Colors.white70),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.arrow_forward_rounded, color: Colors.white),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
           Wrap(spacing: 8, children: [
             OutlinedButton.icon(
                 onPressed: () async {
@@ -159,17 +213,46 @@ class _QuranScreenState extends State<QuranScreen> {
                                 onPressed: () => Navigator.pop(ctx),
                                 child: Text(tr('إغلاق', 'Close')))
                           ]))),
-          Text(tr('السور', 'Chapters'),
-              style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 12),
+          Text(
+            tr('تصفّح السور', 'Explore chapters'),
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+          ),
+          const SizedBox(height: 6),
           for (final s in c.surahs)
-            ListTile(
-                leading: CircleAvatar(child: Text(s.number.toString())),
-                title: Text(widget.ar ? s.name : s.english),
+            Card(
+              margin: const EdgeInsets.symmetric(vertical: 4),
+              child: ListTile(
+                leading: Container(
+                  width: 42,
+                  height: 42,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Text(
+                    s.number.toString(),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.primary,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                title: Text(
+                  widget.ar ? s.name : s.english,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
                 subtitle: Text(s.count.toString() + tr(' آية', ' verses')),
+                trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () {
                   final a = c.byId(s.start + 1);
                   open(c, page: a.page, id: a.id, verses: true);
-                }),
+                },
+              ),
+            ),
         ]);
       });
 }
