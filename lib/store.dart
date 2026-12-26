@@ -56,7 +56,10 @@ class Settings {
         'reminders': {for (final e in reminders.entries) e.key.name: e.value},
       };
   void load(Map<String, dynamic> j) {
-    cityIndex = (j['city'] as int? ?? 0).clamp(0, cities.length - 1);
+    final rawCityIndex = j['city'];
+    cityIndex = rawCityIndex is int
+        ? rawCityIndex.clamp(0, cities.length - 1)
+        : 0;
     // Clear a previously selected custom city when the restored settings use a built-in city.
     customCity = null;
     final c = j['custom'];
@@ -128,9 +131,152 @@ class Settings {
               (entry.value as int) >= 0 && (entry.value as int) < 1440)
             entry.key as String: entry.value as int,
     };
-    voices = (j['voices'] as List? ?? [])
-        .map((v) => Voice.fromJson(Map<String, dynamic>.from(v as Map)))
-        .toList();
+    voices = [];
+    final rawVoices = j['voices'];
+    if (rawVoices is List) {
+      for (final rawVoice in rawVoices) {
+        if (rawVoice is! Map) continue;
+        try {
+          final voice = Voice.fromJson(
+              Map<String, dynamic>.from(rawVoice));
+          if (voice.id.trim().isNotEmpty &&
+              voice.name.trim().isNotEmpty &&
+              RegExp(r'^[a-z0-9]{1,8}    for (final p in Salat.values) {
+      final selectedVoice = j['selectedVoices'] is Map
+          ? (j['selectedVoices'] as Map)[p.name]
+          : null;
+      selectedVoices[p] = selectedVoice is String ? selectedVoice : null;
+      final rawOffset =
+          j['offsets'] is Map ? (j['offsets'] as Map)[p.name] : null;
+      offsets[p] = rawOffset is int ? rawOffset.clamp(-30, 30) : 0;
+      final rawAlert =
+          j['alerts'] is Map ? (j['alerts'] as Map)[p.name] : null;
+      alerts[p] = rawAlert is bool ? rawAlert : false;
+      final rawReminder =
+          j['reminders'] is Map ? (j['reminders'] as Map)[p.name] : null;
+      reminders[p] = rawReminder is bool ? rawReminder : false;
+    }
+  }
+}
+
+class LocalStore {
+  late final Database db;
+  Future<void> open() async {
+    db = await openDatabase(
+      path.join(await getDatabasesPath(), 'adhkari.db'),
+      version: 2,
+      onCreate: (db, _) async {
+        await db.execute(
+            'CREATE TABLE settings (id INTEGER PRIMARY KEY, json TEXT NOT NULL)');
+        await db.execute(
+            'CREATE TABLE sections (name TEXT PRIMARY KEY, json TEXT NOT NULL)');
+      },
+      onUpgrade: (db, old, next) async {
+        if (old < 2) {
+          await db.execute(
+              'CREATE TABLE sections (name TEXT PRIMARY KEY, json TEXT NOT NULL)');
+        }
+      },
+    );
+  }
+
+  Future<String?> readSection(String name) async {
+    final rows =
+        await db.query('sections', where: 'name = ?', whereArgs: [name]);
+    return rows.isEmpty ? null : rows.first['json'] as String;
+  }
+
+  Future<void> writeSection(String name, String json) async {
+    await db.insert('sections', {'name': name, 'json': json},
+        conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<Settings> read() async {
+    final s = Settings();
+    final rows = await db.query('settings', where: 'id = ?', whereArgs: [1]);
+    if (rows.isNotEmpty) {
+      s.load(jsonDecode(rows.first['json'] as String) as Map<String, dynamic>);
+    }
+    return s;
+  }
+
+  /// Returns a portable JSON backup containing settings and every local section.
+  /// The file is intentionally user-owned and is not uploaded anywhere.
+  Future<String> exportBackup() async {
+    final settingsRows =
+        await db.query('settings', where: 'id = ?', whereArgs: [1]);
+    final sectionsRows = await db.query('sections', orderBy: 'name');
+    final settings = settingsRows.isEmpty
+        ? Settings().toJson()
+        : jsonDecode(settingsRows.first['json'] as String);
+    return const JsonEncoder.withIndent('  ').convert({
+      'format': 'adhkari-backup',
+      'version': 1,
+      'createdAt': DateTime.now().toUtc().toIso8601String(),
+      'settings': settings,
+      'sections': {
+        for (final row in sectionsRows)
+          row['name'] as String: row['json'] as String,
+      },
+    });
+  }
+
+  /// Validates the complete backup before changing the database, then replaces
+  /// settings and local sections atomically in one SQLite transaction.
+  Future<void> importBackup(String contents) async {
+    final decoded = jsonDecode(contents);
+    if (decoded is! Map<String, dynamic> ||
+        decoded['format'] != 'adhkari-backup' ||
+        decoded['version'] != 1 ||
+        decoded['settings'] is! Map ||
+        decoded['sections'] is! Map) {
+      throw const FormatException('Unsupported or invalid Adhkari backup');
+    }
+
+    final settingsJson = Map<String, dynamic>.from(decoded['settings'] as Map);
+    // Parse settings before touching existing data.
+    Settings().load(settingsJson);
+    final sections = <String, String>{};
+    for (final entry in (decoded['sections'] as Map).entries) {
+      if (entry.key is! String || (entry.key as String).isEmpty ||
+          entry.value is! String) {
+        throw const FormatException('Invalid backup section');
+      }
+      final value = entry.value as String;
+      // Each stored section is JSON; reject malformed payloads before import.
+      jsonDecode(value);
+      sections[entry.key as String] = value;
+    }
+
+    await db.transaction((txn) async {
+      await txn.delete('settings');
+      await txn.insert('settings', {'id': 1, 'json': jsonEncode(settingsJson)});
+      await txn.delete('sections');
+      for (final entry in sections.entries) {
+        await txn.insert('sections', {'name': entry.key, 'json': entry.value});
+      }
+    });
+  }
+
+  Future<void> save(Settings s) => db
+      .insert(
+          'settings',
+          {
+            'id': 1,
+            'json': jsonEncode(s.toJson()),
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace)
+      .then((_) {});
+}
+, caseSensitive: false)
+                  .hasMatch(voice.extension)) {
+            voices.add(voice);
+          }
+        } catch (_) {
+          // Ignore a damaged custom sound entry without losing other settings.
+        }
+      }
+    }
     for (final p in Salat.values) {
       final selectedVoice = j['selectedVoices'] is Map
           ? (j['selectedVoices'] as Map)[p.name]
