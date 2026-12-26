@@ -306,21 +306,149 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
       PrayerEngine().calculate(d, s.city, s.method, s.madhab, s.offsets);
   @override
   Widget build(BuildContext context) {
-    const green = Color(0xff173f36), gold = Color(0xffc8a968);
-    ThemeData theme(Brightness b) => ThemeData(
-          useMaterial3: true,
-          fontFamily: 'NotoSansArabic',
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: green,
-            brightness: b,
-            secondary: gold,
-            surface: b == Brightness.light
-                ? const Color(0xfff7f5ee)
-                : const Color(0xff14231f),
+    const green = Color(0xff176b58);
+    const gold = Color(0xffc8a968);
+    ThemeData theme(Brightness b) {
+      final scheme = ColorScheme.fromSeed(
+        seedColor: green,
+        brightness: b,
+        secondary: gold,
+        surface: b == Brightness.light
+            ? const Color(0xfff6f8f6)
+            : const Color(0xff101b18),
+      );
+      final fieldFill = b == Brightness.light
+          ? const Color(0xffeef3ef)
+          : const Color(0xff1b2a25);
+      const radius = 18.0;
+      final rounded = RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(radius),
+      );
+      return ThemeData(
+        useMaterial3: true,
+        fontFamily: 'NotoSansArabic',
+        colorScheme: scheme,
+        scaffoldBackgroundColor: scheme.surface,
+        appBarTheme: AppBarTheme(
+          backgroundColor: scheme.surface,
+          foregroundColor: scheme.onSurface,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          toolbarHeight: 66,
+          titleTextStyle: TextStyle(
+            color: scheme.onSurface,
+            fontFamily: 'NotoSansArabic',
+            fontSize: 20,
+            fontWeight: FontWeight.w800,
           ),
-          cardTheme:
-              const CardThemeData(margin: EdgeInsets.symmetric(vertical: 5)),
-        );
+        ),
+        cardTheme: CardThemeData(
+          color: scheme.surfaceContainerLow,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          margin: const EdgeInsets.symmetric(vertical: 5),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(
+              color: scheme.outlineVariant.withValues(alpha: .55),
+            ),
+          ),
+        ),
+        filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(0, 48),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
+            shape: rounded,
+            textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+        ),
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: ElevatedButton.styleFrom(
+            minimumSize: const Size(0, 48),
+            elevation: 0,
+            shape: rounded,
+            textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(0, 46),
+            shape: rounded,
+            side: BorderSide(color: scheme.outlineVariant),
+            textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+        ),
+        textButtonTheme: TextButtonThemeData(
+          style: TextButton.styleFrom(
+            minimumSize: const Size(0, 44),
+            shape: rounded,
+            textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+        ),
+        iconButtonTheme: IconButtonThemeData(
+          style: IconButton.styleFrom(
+            minimumSize: const Size(44, 44),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(15),
+            ),
+          ),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: fieldFill,
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(radius),
+            borderSide: BorderSide.none,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(radius),
+            borderSide: BorderSide.none,
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(radius),
+            borderSide: BorderSide(color: scheme.primary, width: 1.6),
+          ),
+        ),
+        navigationBarTheme: NavigationBarThemeData(
+          height: 70,
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          indicatorColor: scheme.primaryContainer,
+          indicatorShape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          labelTextStyle: WidgetStateProperty.resolveWith<TextStyle?>(
+            (states) => TextStyle(
+              fontSize: 11,
+              fontWeight: states.contains(WidgetState.selected)
+                  ? FontWeight.w800
+                  : FontWeight.w500,
+            ),
+          ),
+        ),
+        bottomSheetTheme: BottomSheetThemeData(
+          backgroundColor: scheme.surface,
+          surfaceTintColor: Colors.transparent,
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+        ),
+        snackBarTheme: SnackBarThemeData(
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+        ),
+        dividerTheme: DividerThemeData(
+          color: scheme.outlineVariant.withValues(alpha: .5),
+          thickness: 1,
+          space: 1,
+        ),
+      );
+    }
     final labels = [
       tr('الرئيسية', 'Home'),
       tr('القرآن', 'Quran'),
@@ -366,12 +494,12 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
                 appBar: AppBar(
                   title: Text(tab == 0 ? tr('اذكاري', 'Adhkari') : labels[tab]),
                   actions: [
-                    if (tab == 0)
-                      IconButton(
-                        tooltip: tr('الإعدادات', 'Settings'),
-                        onPressed: settingsPage,
-                        icon: const Icon(Icons.tune),
-                      ),
+                    IconButton(
+                      tooltip: tr('الإعدادات', 'Settings'),
+                      onPressed: settingsPage,
+                      icon: const Icon(Icons.tune_rounded),
+                    ),
+                    const SizedBox(width: 8),
                   ],
                 ),
                 body: tab == 0
@@ -388,14 +516,48 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
                             : tab == 4
                                 ? more()
                                 : QiblaView(settings: s, ar: ar),
-                bottomNavigationBar: NavigationBar(
-                  selectedIndex: tab,
-                  onDestinationSelected: (i) => setState(() => tab = i),
-                  destinations: [
-                    for (int i = 0; i < 5; i++)
-                      NavigationDestination(
-                          icon: Icon(icons[i]), label: labels[i]),
-                  ],
+                bottomNavigationBar: Container(
+                  margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                  decoration: BoxDecoration(
+                    color: Theme.of(ui).colorScheme.surfaceContainer,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(
+                      color: Theme.of(ui)
+                          .colorScheme
+                          .outlineVariant
+                          .withValues(alpha: .55),
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(
+                          alpha: Theme.of(ui).brightness == Brightness.light
+                              ? .06
+                              : .18,
+                        ),
+                        blurRadius: 22,
+                        offset: const Offset(0, 7),
+                      ),
+                    ],
+                  ),
+                  child: NavigationBar(
+                    selectedIndex: tab,
+                    labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+                    onDestinationSelected: (i) => setState(() => tab = i),
+                    destinations: [
+                      for (int i = 0; i < 5; i++)
+                        NavigationDestination(
+                          icon: Icon(icons[i]),
+                          selectedIcon: Icon([
+                            Icons.home_rounded,
+                            Icons.menu_book_rounded,
+                            Icons.favorite_rounded,
+                            Icons.explore_rounded,
+                            Icons.grid_view_rounded,
+                          ][i]),
+                          label: labels[i],
+                        ),
+                    ],
+                  ),
                 ),
               )),
     );
