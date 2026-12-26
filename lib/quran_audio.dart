@@ -917,7 +917,10 @@ class QuranAudioPlayer {
         }
       }
       lastPlaylistIncompleteSurahs = List.unmodifiable(incomplete);
-      if (sources.isEmpty) return false;
+      if (sources.isEmpty) {
+        _clearPlaylistResumeContext();
+        return false;
+      }
       // The rebuilt queue may omit unavailable recordings, so keep the
       // requested index within the actual source list before seeking.
       final requestedResumeIndex = resumeSurah == null
