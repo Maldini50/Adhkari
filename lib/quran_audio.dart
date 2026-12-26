@@ -720,7 +720,10 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
         msg(tr('تعذر استكمال التلاوة. تحقق من الملفات أو الإنترنت.', 'Could not resume. Check audio files or your connection.'));
         return;
       }
-      await audio.player.seek(Duration(milliseconds: point.positionMilliseconds));
+      final durationMilliseconds = audio.player.duration?.inMilliseconds;
+      await audio.player.seek(Duration(
+        milliseconds: point.positionForDuration(durationMilliseconds),
+      ));
       _playingSurah = point.surah;
       if (mounted) setState(() => selectedSurah = point.surah);
       msg(tr('تم استكمال التلاوة من آخر موضع محفوظ.', 'Resumed from the last saved position.'));
