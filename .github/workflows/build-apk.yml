@@ -15,19 +15,16 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.50.4'
           cache: true
-
       - name: Install dependencies
         run: |
           for attempt in 1 2 3; do
@@ -35,13 +32,10 @@ jobs:
             if [ "$attempt" = 3 ]; then exit 1; fi
             sleep $((attempt * 20))
           done
-
       - name: Analyze Dart and Flutter code
         run: flutter analyze --no-fatal-infos
-
       - name: Run automated tests
         run: flutter test
-
       - name: Build release APK
         run: |
           for attempt in 1 2 3; do
@@ -50,7 +44,6 @@ jobs:
             echo "Build attempt $attempt failed; waiting before retry..."
             sleep $((attempt * 45))
           done
-
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
@@ -64,25 +57,21 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
       - name: Set up Flutter for integration test
         uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.50.4'
           cache: true
-
       - name: Download release APK
         uses: actions/download-artifact@v4
         with:
           name: Adhkari-Android-APK
           path: build-output
-
       - name: Prepare Android emulator CPU acceleration
         shell: bash
         run: |
@@ -93,7 +82,6 @@ jobs:
             echo "KVM is unavailable; allowing the emulator's documented TCG software fallback."
             echo "ANDROID_I_WANT_MY_TCG=yes" >> "$GITHUB_ENV"
           fi
-
       - name: Start Android 11 emulator and smoke-test app launch
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -103,32 +91,25 @@ jobs:
           profile: pixel_2
           emulator-options: -no-window -no-boot-anim -gpu swiftshader_indirect
           emulator-boot-timeout: 900
-          # Avoid the action's extra ADB settings writes: on the slow TCG
-          # fallback they can hit a transient broken pipe after boot.
           disable-animations: false
           script: |
-            set -euo pipefail
+            set -eu
             adb wait-for-device
             adb shell getprop sys.boot_completed | grep -q 1
             adb logcat -c
 
-            AUDIO_JSON="$(curl --fail --silent --show-error \
-              'https://api.mp3quran.net/v4/recitations/mahmoud-husary/r1/surahs/1')"
-            AUDIO_URL="$(printf '%s' "$AUDIO_JSON" | python3 -c \
-              'import json,sys; d=json.load(sys.stdin); print(d["data"]["files"]["original"]["url"])')"
+            AUDIO_JSON=$(curl --fail --silent --show-error 'https://api.mp3quran.net/v4/recitations/mahmoud-husary/r1/surahs/1')
+            AUDIO_URL=$(printf '%s' "$AUDIO_JSON" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["data"]["files"]["original"]["url"])')
             case "$AUDIO_URL" in
               https://cdn.mp3quran.net/*) ;;
               *) echo "Unexpected audio host: $AUDIO_URL"; exit 1 ;;
             esac
-            curl --fail --silent --show-error --location --range 0-8191 \
-              "$AUDIO_URL" --output /tmp/adhkari-audio-probe.mp3
-            AUDIO_BYTES="$(wc -c < /tmp/adhkari-audio-probe.mp3)"
+            curl --fail --silent --show-error --location --range 0-8191 "$AUDIO_URL" --output /tmp/adhkari-audio-probe.mp3
+            AUDIO_BYTES=$(wc -c < /tmp/adhkari-audio-probe.mp3)
             test "$AUDIO_BYTES" -ge 1024
             echo "MP3Quran audio stream returned $AUDIO_BYTES bytes from the trusted CDN."
 
-            flutter drive \
-              --driver=test_driver/integration_test.dart \
-              --target=integration_test/quran_audio_test.dart
+            flutter drive --driver=test_driver/integration_test.dart --target=integration_test/quran_audio_test.dart
 
             if adb logcat -d -t 5000 | grep -E 'FATAL EXCEPTION|Process: com.adhkari.adhkari, PID'; then
               echo "App crashed during emulator launch"
