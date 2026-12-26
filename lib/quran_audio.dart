@@ -447,6 +447,26 @@ class AudioCatalog {
   }
 }
 
+/// Selects a trusted MP3Quran CDN URL, falling back to medium quality
+/// when the original-quality entry is missing or malformed.
+Uri? mp3QuranAudioUri(Map files) {
+  Uri? valid(dynamic value) {
+    if (value is! String || value.trim().isEmpty) return null;
+    final uri = Uri.tryParse(value.trim());
+    if (uri == null ||
+        uri.scheme != 'https' ||
+        uri.host != 'cdn.mp3quran.net') {
+      return null;
+    }
+    return uri;
+  }
+
+  final original = files['original'];
+  final medium = files['mp3_64'];
+  return valid(original is Map ? original['url'] : null) ??
+      valid(medium is Map ? medium['url'] : null);
+}
+
 class QuranAudioPlayer {
   static QuranAudioPlayer? _shared;
   static QuranAudioPlayer shared(LocalStore store) =>
@@ -612,23 +632,7 @@ class QuranAudioPlayer {
       final files = data['files'];
       if (files is! Map) return false;
 
-      Uri? validAudioUri(dynamic value) {
-        if (value is! String || value.trim().isEmpty) return null;
-        final candidate = Uri.tryParse(value.trim());
-        if (candidate == null ||
-            candidate.scheme != 'https' ||
-            candidate.host != 'cdn.mp3quran.net') {
-          return null;
-        }
-        return candidate;
-      }
-
-      final original = files['original'];
-      final medium = files['mp3_64'];
-      final originalUrl = original is Map ? original['url'] : null;
-      final mediumUrl = medium is Map ? medium['url'] : null;
-      final audioUri =
-          validAudioUri(originalUrl) ?? validAudioUri(mediumUrl);
+      final audioUri = mp3QuranAudioUri(files);
       if (audioUri == null) return false;
       await player.setAudioSource(AudioSource.uri(audioUri, tag: MediaItem(id: 'surah-${ayah.surah}', album: 'القرآن الكريم', title: 'سورة ${ayah.surah}')));
       await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
