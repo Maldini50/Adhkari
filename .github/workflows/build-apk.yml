@@ -89,7 +89,9 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
-          emulator-options: -no-window -no-boot-anim -gpu swiftshader_indirect
+          # Use the current SwiftShader renderer; swiftshader_indirect emitted
+          # repeated GLES context/fence errors on the hosted Android emulator.
+          emulator-options: -no-window -no-boot-anim -gpu swiftshader
           emulator-boot-timeout: 900
           disable-animations: false
           script: bash .github/scripts/android-emulator-smoke.sh
