@@ -1,7 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 
-import '../lib/store.dart';
+import 'package:adhkari/store.dart';
+import 'package:adhkari/prayer.dart';
 
 void main() {
   setUpAll(tzdata.initializeTimeZones);
