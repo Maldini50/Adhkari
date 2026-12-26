@@ -83,6 +83,19 @@ void main() {
     expect(corrupted.days, isEmpty);
   });
 
+  test('missing adhkar sections clear previously loaded in-memory state', () async {
+    final store = MemoryAzkarStore();
+    final progress = AzkarProgress(store)
+      ..days = {'2026-12-26': {'morning': 4}};
+    final favorites = AzkarFavorites(store)..keys.add('morning-one');
+
+    await progress.load();
+    await favorites.load();
+
+    expect(progress.days, isEmpty);
+    expect(favorites.keys, isEmpty);
+  });
+
   test('damaged adhkar favorites are ignored safely', () async {
     final store = MemoryAzkarStore()..data['azkarFavorites'] = '["morning-one", "", 7]';
     final favorites = AzkarFavorites(store);
