@@ -121,6 +121,18 @@ void main() {
     expect(fajrReminder.at.isBefore(fajrAlert.at), isTrue);
   });
 
+  test('after-prayer adhkar ignore invalid non-zero sentinel values', () {
+    final settings = Settings()
+      ..alerts = {for (final p in Salat.values) p: false}
+      ..reminders = {for (final p in Salat.values) p: false}
+      ..azkarReminders = {'after': 15};
+    final now =
+        tz.TZDateTime(tz.getLocation('Africa/Cairo'), 2026, 12, 26, 0);
+    final events = buildAlertEvents(settings, now);
+
+    expect(events.where((event) => event.azkar), isEmpty);
+  });
+
   test('after-prayer adhkar are opt-in and do not appear when disabled', () {
     final settings = Settings()
       ..alerts = {for (final p in Salat.values) p: false}
