@@ -99,7 +99,7 @@ List<AlertEvent> buildAlertEvents(Settings s, tz.TZDateTime now) {
         }
       }
     }
-    if (s.salawatReminderEnabled && s.salawatSessionEndMillis != null) {
+    if (d == 0 && s.salawatReminderEnabled && s.salawatSessionEndMillis != null) {
       final endAt = tz.TZDateTime.fromMillisecondsSinceEpoch(
           location, s.salawatSessionEndMillis!);
       final interval = const [1, 2, 5, 10, 15].contains(s.salawatIntervalMinutes)
