@@ -297,15 +297,93 @@ class _AzkarScreenState extends State<AzkarScreen> {
         final all = snap.data!;
         if (group == null) {
           return ListView(padding: const EdgeInsets.all(16), children: [
-            for (final g in azkarGroups)
-              Card(
-                  child: ListTile(
-                      leading: const Icon(Icons.favorite_border),
-                      title: Text(label(g)),
-                      subtitle: Text(
-                          all.where((d) => d.group == g).length.toString() +
-                              tr(' ذكر', ' entries')),
-                      onTap: () => setState(() => group = g))),
+            Text(
+              tr('اختر وردك', 'Choose your remembrance'),
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                for (final g in azkarGroups)
+                  SizedBox(
+                    width: (MediaQuery.sizeOf(context).width - 54) / 2,
+                    child: Card(
+                      margin: EdgeInsets.zero,
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(20),
+                        onTap: () => setState(() => group = g),
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .primaryContainer,
+                                  borderRadius: BorderRadius.circular(15),
+                                ),
+                                child: Icon(
+                                  switch (g) {
+                                    'morning' => Icons.wb_sunny_rounded,
+                                    'evening' => Icons.nights_stay_rounded,
+                                    'sleep' => Icons.bedtime_rounded,
+                                    _ => Icons.mosque_rounded,
+                                  },
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                              ),
+                              const SizedBox(height: 18),
+                              Text(
+                                label(g),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleSmall
+                                    ?.copyWith(fontWeight: FontWeight.w800),
+                              ),
+                              const SizedBox(height: 5),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      '${all.where((d) => d.group == g).length}${tr(' ذكر', ' entries')}',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                          ),
+                                    ),
+                                  ),
+                                  Icon(
+                                    Icons.arrow_outward_rounded,
+                                    size: 17,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
