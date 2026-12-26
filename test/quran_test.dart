@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:adhkari/quran.dart';
 import 'package:adhkari/quran_audio.dart';
@@ -52,6 +53,44 @@ void main() {
     expect(cat.validKey('0:1', corpus), isFalse);
     expect(cat.validKey('../1:1', corpus), isFalse);
   });
+  test('reciter catalog skips malformed entries and restores a safe default', () async {
+    final store = MemorySections();
+    store.values['recitations'] = jsonEncode({
+      'active': 'missing-reciter',
+      'reciters': [
+        {'id': 'broken', 'name': '', 'source': 'source', 'license': 'license'},
+        {
+          'id': 'custom',
+          'name': 'قارئ تجريبي',
+          'source': 'Test',
+          'license': 'CC0',
+          'urls': {'1:1': 'https://example.com/audio.mp3', 'bad': 42},
+        },
+      ],
+    });
+
+    final catalog = AudioCatalog(store);
+    await catalog.load();
+
+    expect(catalog.reciters.map((r) => r.id), contains('900001'));
+    expect(catalog.reciters.map((r) => r.id), contains('custom'));
+    expect(catalog.reciters.map((r) => r.id), isNot(contains('broken')));
+    expect(catalog.active, '900001');
+    expect(jsonDecode(store.values['recitations']!)['active'], '900001');
+  });
+
+  test('reciter parser rejects missing required identity fields', () {
+    expect(
+      () => Reciter.fromJson({
+        'id': 'custom',
+        'name': ' ',
+        'source': 'Test',
+        'license': 'CC0',
+      }),
+      throwsFormatException,
+    );
+  });
+
   test('reading plan covers all pages', () async {
     final state = QuranState(MemorySections());
     await state.setPlan(30);
