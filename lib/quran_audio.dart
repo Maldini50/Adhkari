@@ -598,30 +598,38 @@ class QuranAudioPlayer {
         await response.drain<void>();
         return false;
       }
-      final body = await response
-          .transform(utf8.decoder)
-          .join()
-          .timeout(const Duration(seconds: 25));
-      final decoded = jsonDecode(body);
+      final bodyBytes = <int>[];
+      await for (final chunk in response.timeout(const Duration(seconds: 25))) {
+        if (bodyBytes.length + chunk.length > 4 * 1024 * 1024) {
+          throw const FormatException('Recitation response is too large');
+        }
+        bodyBytes.addAll(chunk);
+      }
+      final decoded = jsonDecode(utf8.decode(bodyBytes));
       if (decoded is! Map<String, dynamic>) return false;
       final data = decoded['data'];
       if (data is! Map) return false;
       final files = data['files'];
       if (files is! Map) return false;
+
+      Uri? validAudioUri(dynamic value) {
+        if (value is! String || value.trim().isEmpty) return null;
+        final candidate = Uri.tryParse(value.trim());
+        if (candidate == null ||
+            candidate.scheme != 'https' ||
+            candidate.host != 'cdn.mp3quran.net') {
+          return null;
+        }
+        return candidate;
+      }
+
       final original = files['original'];
       final medium = files['mp3_64'];
-      final url = original is Map
-          ? original['url']
-          : medium is Map
-              ? medium['url']
-              : null;
-      if (url is! String) return false;
-      final audioUri = Uri.tryParse(url);
-      if (audioUri == null ||
-          audioUri.scheme != 'https' ||
-          audioUri.host != 'cdn.mp3quran.net') {
-        return false;
-      }
+      final originalUrl = original is Map ? original['url'] : null;
+      final mediumUrl = medium is Map ? medium['url'] : null;
+      final audioUri =
+          validAudioUri(originalUrl) ?? validAudioUri(mediumUrl);
+      if (audioUri == null) return false;
       await player.setAudioSource(AudioSource.uri(audioUri, tag: MediaItem(id: 'surah-${ayah.surah}', album: 'القرآن الكريم', title: 'سورة ${ayah.surah}')));
       await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
       _startPlayback();
