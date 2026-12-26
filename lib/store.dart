@@ -23,9 +23,8 @@ class Settings {
   int salawatIntervalMinutes = 5;
   int? salawatSessionEndMillis;
   int salawatPhraseIndex = 0;
-  // 0 means one daily notification; otherwise repeat every five minutes
-  // through the selected duration (inclusive), up to thirty minutes.
-  int salawatRepeatMinutes = 0;
+  // Legacy backup field. Salawat sessions now always last 24 hours.
+  int salawatRepeatMinutes = 1440;
   Map<String, int> azkarReminders = {};
   List<Voice> voices = [];
   Map<Salat, String?> selectedVoices = {};
@@ -143,13 +142,11 @@ class Settings {
         ? rawSalawatPhrase.clamp(0, 5)
         : 0;
     final rawSalawatRepeat = j['salawatRepeatMinutes'];
-    salawatRepeatMinutes = rawSalawatRepeat is int &&
-            const [5, 10, 15, 20, 25, 30].contains(rawSalawatRepeat)
-        ? rawSalawatRepeat
-        : 30;
+    // Ignore the old user-selected duration; sessions are fixed at 24 hours.
+    salawatRepeatMinutes = 1440;
     final rawSalawatInterval = j['salawatIntervalMinutes'];
     salawatIntervalMinutes = rawSalawatInterval is int &&
-            const [1, 2, 5, 10, 15].contains(rawSalawatInterval)
+            const [5, 10, 15].contains(rawSalawatInterval)
         ? rawSalawatInterval
         : 5;
     final rawSalawatEnd = j['salawatSessionEndMillis'];
