@@ -99,30 +99,31 @@ List<AlertEvent> buildAlertEvents(Settings s, tz.TZDateTime now) {
         }
       }
     }
-    if (s.salawatReminderEnabled) {
-      final minute = s.salawatReminderMinute;
-      if (minute >= 0 && minute < 24 * 60) {
-        final at = tz.TZDateTime(
-          location, day.year, day.month, day.day, minute ~/ 60, minute % 60);
-        final phrases = ar ? salawatPhrasesAr : salawatPhrasesEn;
-        final phraseIndex = s.salawatPhraseIndex.clamp(0, phrases.length - 1);
-        final repeatMinutes = const [0, 5, 10, 15, 20, 25, 30]
-                .contains(s.salawatRepeatMinutes)
-            ? s.salawatRepeatMinutes
-            : 0;
-        // Duration is inclusive: 30 minutes means notifications at 0, 5,
-        // 10, 15, 20, 25 and 30 minutes from the chosen daily start time.
-        for (var offset = 0; offset <= repeatMinutes; offset += 5) {
-          final reminderAt = at.add(Duration(minutes: offset));
-          if (!reminderAt.isAfter(now)) continue;
+    if (s.salawatReminderEnabled && s.salawatSessionEndMillis != null) {
+      final endAt = tz.TZDateTime.fromMillisecondsSinceEpoch(
+          location, s.salawatSessionEndMillis!);
+      final interval = const [1, 2, 5, 10, 15].contains(s.salawatIntervalMinutes)
+          ? s.salawatIntervalMinutes
+          : 5;
+      final phrases = ar ? salawatPhrasesAr : salawatPhrasesEn;
+      final phraseIndex = s.salawatPhraseIndex.clamp(0, phrases.length - 1);
+      // This is a user-started session, not a wall-clock/daily reminder.
+      // Queue each interval from the moment the user pressed Start, then stop
+      // automatically at the selected end time.
+      var at = now.add(Duration(minutes: interval));
+      var index = 0;
+      while (!at.isAfter(endAt) && index < 31) {
+        if (at.isAfter(now)) {
           events.add(AlertEvent(
-            4000 + d * 10 + offset ~/ 5,
-            reminderAt,
-            ar ? 'تذكير بالصلاة على النبي ﷺ' : 'Salawat reminder',
+            5000 + index,
+            at,
+            ar ? 'صلِّ على محمد ﷺ' : 'Send blessings upon Muhammad ﷺ',
             phrases[phraseIndex],
             salawat: true,
           ));
         }
+        at = at.add(Duration(minutes: interval));
+        index++;
       }
     }
     for (int i = 0; i < 3; i++) {
