@@ -13,6 +13,47 @@ class MemoryPlaylistStore extends LocalStore {
 }
 
 void main() {
+  group('QuranPlaylistResumePoint', () {
+    test('round trips playlist, reciter, repeated surah offset and position', () {
+      const point = QuranPlaylistResumePoint(
+        playlistId: 'night',
+        reciterId: 'reader-1',
+        surah: 18,
+        surahOffset: 1,
+        positionMilliseconds: 125000,
+      );
+      expect(
+        QuranPlaylistResumePoint.fromJson(point.toJson()).toJson(),
+        point.toJson(),
+      );
+    });
+
+    test('rejects malformed playlist resume bookmarks', () {
+      expect(
+        () => QuranPlaylistResumePoint.fromJson({
+          'version': 2,
+          'playlistId': 'night',
+          'reciterId': 'reader-1',
+          'surah': 18,
+          'surahOffset': 0,
+          'positionMilliseconds': 125000,
+        }),
+        throwsFormatException,
+      );
+      expect(
+        () => QuranPlaylistResumePoint.fromJson({
+          'version': 1,
+          'playlistId': '',
+          'reciterId': 'reader-1',
+          'surah': 18,
+          'surahOffset': -1,
+          'positionMilliseconds': -1,
+        }),
+        throwsFormatException,
+      );
+    });
+  });
+
   group('QuranPlaylist', () {
     test('adds without duplicates and removes a surah', () {
       const p = QuranPlaylist(id: 'daily', name: 'Daily', surahs: [1, 2]);
