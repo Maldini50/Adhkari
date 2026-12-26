@@ -41,6 +41,19 @@ void main() {
     final t = Settings()..load(s.toJson());
     expect(t.azkarReminders, s.azkarReminders);
   });
+  test('daily and rolling seven-day totals count saved repetitions', () async {
+    final store = MemoryAzkarStore();
+    final progress = AzkarProgress(store);
+    final today = dayKey(DateTime.now());
+    final yesterday = dayKey(DateTime.now().subtract(const Duration(days: 1)));
+    progress.days = {
+      today: {'morning': 3, 'evening': 2},
+      yesterday: {'sleep': 4},
+      dayKey(DateTime.now().subtract(const Duration(days: 8))): {'old': 99},
+    };
+    expect(progress.todayTotal, 5);
+    expect(progress.lastSevenDaysTotal, 9);
+  });
   test('adhkar favorites persist across reloads', () async {
     final store = MemoryAzkarStore();
     final items = await loadAzkar();
