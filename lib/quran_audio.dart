@@ -597,7 +597,9 @@ class QuranAudioPlayer {
             reciterId: reciterId,
             surah: surah,
             positionMilliseconds: position.inMilliseconds,
-            sourceIndex: _lastKnownSingleSourceIndex,
+            sourceIndex: player.processingState == ProcessingState.completed
+                ? 0
+                : _lastKnownSingleSourceIndex,
           )
         : null;
     final playlistPoint = playlistId != null &&
