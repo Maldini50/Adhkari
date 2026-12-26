@@ -139,7 +139,7 @@ class Settings {
     salawatPhraseIndex = rawSalawatPhrase is int
         ? rawSalawatPhrase.clamp(0, 5)
         : 0;
-    // Ignore the old user-selected duration; sessions are fixed at 24 hours.
+    // Keep the legacy field readable for older backups; it no longer controls scheduling.
     salawatRepeatMinutes = 1440;
     final rawSalawatInterval = j['salawatIntervalMinutes'];
     salawatIntervalMinutes = rawSalawatInterval is int &&
