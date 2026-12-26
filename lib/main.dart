@@ -1756,7 +1756,7 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
                               children: [
                                 Text(tr('الصلاة على النبي ﷺ', 'Salawat reminder'),
                                     style: Theme.of(ctx).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                                Text(tr('تذكير يومي في الوقت الذي تختاره', 'A daily reminder at your chosen time')),
+                                Text(tr('تذكير يومي مع إمكانية التكرار كل 5 دقائق', 'A daily reminder with optional 5-minute repeats')),
                               ],
                             )),
                             Switch(
@@ -1799,6 +1799,35 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
                               await changed();
                             },
                           ),
+                          Text(tr('مدة التذكير المتكرر', 'Repeat reminder duration'),
+                              style: Theme.of(ctx).textTheme.labelLarge),
+                          const SizedBox(height: 8),
+                          DropdownButtonFormField<int>(
+                            value: s.salawatRepeatMinutes,
+                            isExpanded: true,
+                            decoration: InputDecoration(
+                              border: const OutlineInputBorder(),
+                              prefixIcon: const Icon(Icons.repeat_rounded),
+                              helperText: tr(
+                                'إشعار كل 5 دقائق حتى المدة المحددة. اختر مرة واحدة لإشعار واحد فقط.',
+                                'One notification every 5 minutes through the selected duration. Choose Once for a single notification.',
+                              ),
+                            ),
+                            items: [
+                              DropdownMenuItem(value: 0, child: Text(tr('مرة واحدة فقط', 'Once only'))),
+                              for (var minutes in [5, 10, 15, 20, 25, 30])
+                                DropdownMenuItem(
+                                  value: minutes,
+                                  child: Text(tr('لمدة $minutes دقيقة', 'For $minutes minutes')),
+                                ),
+                            ],
+                            onChanged: (value) async {
+                              if (value == null) return;
+                              s.salawatRepeatMinutes = value;
+                              await changed();
+                            },
+                          ),
+                          const SizedBox(height: 12),
                           Text(tr('صيغة التذكير', 'Reminder wording'),
                               style: Theme.of(ctx).textTheme.labelLarge),
                           const SizedBox(height: 8),
