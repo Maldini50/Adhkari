@@ -704,6 +704,7 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
                     onPressed: busy ? null : () async {
                       if (audio.player.playing) {
                         await audio.player.pause();
+                        await _saveResumePoint(audio.player.position);
                       } else if (audio.player.processingState == ProcessingState.ready) {
                         await audio.player.play();
                       }
