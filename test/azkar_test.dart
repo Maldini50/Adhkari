@@ -141,6 +141,38 @@ void main() {
     expect(find.text('1 / 1'), findsOneWidget);
   });
 
+  testWidgets('adhkar reading size control is available and adjustable', (tester) async {
+    final raw = jsonDecode(File('assets/azkar/azkar.json').readAsStringSync()) as List;
+    final items = raw
+        .map((item) => Dhikr.fromJson(item as Map<String, dynamic>))
+        .toList();
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: AzkarScreen(
+          store: MemoryAzkarStore(),
+          settings: Settings(),
+          alerts: Alerts(),
+          ar: false,
+          onSettingsChanged: () async {},
+          loadItems: () async => items,
+        ),
+      ),
+    ));
+    for (var i = 0; i < 20 && find.text('Morning adhkar').evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.tap(find.text('Morning adhkar').first);
+    await tester.pump();
+    final slider = find.byKey(const ValueKey('azkar-text-size'));
+    for (var i = 0; i < 20 && slider.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(slider, findsOneWidget);
+    await tester.drag(slider, const Offset(80, 0));
+    await tester.pump();
+    expect(tester.widget<Slider>(slider).value, greaterThan(1.0));
+  });
+
   testWidgets('adhkar search filters entries by their title', (tester) async {
     final raw = jsonDecode(File('assets/azkar/azkar.json').readAsStringSync()) as List;
     final items = raw
