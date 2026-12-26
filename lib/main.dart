@@ -442,6 +442,19 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
             borderRadius: BorderRadius.circular(16),
           ),
         ),
+        listTileTheme: ListTileThemeData(
+          shape: rounded,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          minVerticalPadding: 10,
+          iconColor: scheme.primary,
+        ),
+        chipTheme: ChipThemeData(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          side: BorderSide.none,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+        ),
         dividerTheme: DividerThemeData(
           color: scheme.outlineVariant.withValues(alpha: .5),
           thickness: 1,
@@ -971,6 +984,7 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
                   margin: EdgeInsets.zero,
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
+                    borderRadius: BorderRadius.circular(20),
                     onTap: () => navKey.currentState!.push(MaterialPageRoute(
                       builder: (_) => ToolsPage(
                         tool: tool,
@@ -982,22 +996,62 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
                       ),
                     )),
                     child: Padding(
-                      padding: const EdgeInsets.all(13),
+                      padding: const EdgeInsets.all(14),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Icon((const [
-                            Icons.touch_app_outlined,
-                            Icons.calendar_month_outlined,
-                            Icons.calculate_outlined,
-                            Icons.account_balance_outlined,
-                            Icons.auto_stories_outlined,
-                            Icons.format_list_numbered,
-                            Icons.nights_stay_outlined,
-                            Icons.checklist,
-                          ])[tool.index], color: Theme.of(ui).colorScheme.primary, size: 25),
-                          Text(toolTitle(tool, ar), style: const TextStyle(fontWeight: FontWeight.w700)),
+                          Row(
+                            children: [
+                              Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: Theme.of(ui)
+                                      .colorScheme
+                                      .primaryContainer,
+                                  borderRadius: BorderRadius.circular(15),
+                                ),
+                                child: Icon(
+                                  (const [
+                                    Icons.touch_app_rounded,
+                                    Icons.calendar_month_rounded,
+                                    Icons.calculate_rounded,
+                                    Icons.mosque_rounded,
+                                    Icons.auto_stories_rounded,
+                                    Icons.menu_book_rounded,
+                                    Icons.nights_stay_rounded,
+                                    Icons.checklist_rounded,
+                                  ])[tool.index],
+                                  color: Theme.of(ui).colorScheme.primary,
+                                  size: 23,
+                                ),
+                              ),
+                              const Spacer(),
+                              Icon(
+                                Icons.arrow_outward_rounded,
+                                size: 18,
+                                color: Theme.of(ui).colorScheme.onSurfaceVariant,
+                              ),
+                            ],
+                          ),
+                          const Spacer(),
+                          Text(
+                            toolTitle(tool, ar),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(ui).textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            tr('افتح القسم', 'Open section'),
+                            style: Theme.of(ui).textTheme.labelSmall?.copyWith(
+                                  color: Theme.of(ui)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                          ),
                         ],
                       ),
                     ),
