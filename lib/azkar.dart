@@ -111,6 +111,7 @@ class _AzkarScreenState extends State<AzkarScreen> {
   String? group;
   int prayer = 0;
   bool onlyFavorites = false;
+  String searchQuery = '';
 
   String tr(String a, String e) => widget.ar ? a : e;
   String label(String g) => switch (g) {
@@ -259,13 +260,41 @@ class _AzkarScreenState extends State<AzkarScreen> {
           ]);
         }
         final g = group!;
-        final entries = all.where((d) => d.group == g &&
-            (!onlyFavorites || favorites.contains(d))).toList();
+        final query = searchQuery.trim().toLowerCase();
+        final entries = all.where((d) {
+          if (d.group != g || (onlyFavorites && !favorites.contains(d))) {
+            return false;
+          }
+          if (query.isEmpty) return true;
+          return [d.title, d.phrase ?? '', d.narration, d.reference, d.grade]
+              .any((value) => value.toLowerCase().contains(query));
+        }).toList();
         return ListView(padding: const EdgeInsets.all(12), children: [
           TextButton.icon(
-              onPressed: () => setState(() => group = null),
+              onPressed: () => setState(() {
+                    group = null;
+                    searchQuery = '';
+                  }),
               icon: const Icon(Icons.arrow_back),
               label: Text(label(g))),
+          TextField(
+            key: const ValueKey('azkar-search'),
+            textInputAction: TextInputAction.search,
+            onChanged: (value) => setState(() => searchQuery = value),
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search),
+              hintText: tr('ابحث في الأذكار والنصوص والمصادر', 'Search adhkar, text and sources'),
+              suffixIcon: searchQuery.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: tr('مسح البحث', 'Clear search'),
+                      onPressed: () => setState(() => searchQuery = ''),
+                      icon: const Icon(Icons.clear),
+                    ),
+              border: const OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 8),
           Align(
             alignment: AlignmentDirectional.centerEnd,
             child: FilterChip(
