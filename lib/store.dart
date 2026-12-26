@@ -118,11 +118,18 @@ class Settings {
         : 45;
     suhurAlert = j['suhurAlert'] is bool ? j['suhurAlert'] as bool : false;
     final rawReminders = j['azkarReminders'];
+    // Keep only supported reminder types. "after" is an opt-in
+    // sentinel (0), while the other groups store a local minute-of-day.
+    const reminderGroups = {'morning', 'evening', 'sleep'};
     azkarReminders = <String, int>{
       if (rawReminders is Map)
         for (final entry in rawReminders.entries)
-          if (entry.key is String && entry.value is int &&
-              (entry.value as int) >= 0 && (entry.value as int) < 1440)
+          if (entry.key is String &&
+              (reminderGroups.contains(entry.key) ||
+                  (entry.key == 'after' && entry.value == 0)) &&
+              entry.value is int &&
+              (entry.value as int) >= 0 &&
+              (entry.key == 'after' || (entry.value as int) < 1440))
             entry.key as String: entry.value as int,
     };
     voices = [];
