@@ -535,11 +535,18 @@ class QuranAudioPlayer {
   void _setResumeContext(Reciter reciter, int surah) {
     _resumeReciterId = reciter.id;
     _resumeSurah = surah;
+    _resumePlaylistId = null;
+    _resumePlaylistReciterId = null;
   }
 
   void _clearResumeContext() {
     _resumeReciterId = null;
     _resumeSurah = null;
+  }
+
+  void _clearPlaylistResumeContext() {
+    _resumePlaylistId = null;
+    _resumePlaylistReciterId = null;
   }
 
   /// just_audio's play() future completes when playback ends or is paused.
@@ -625,6 +632,7 @@ class QuranAudioPlayer {
     _retryPlayback = () => play(a);
     // A single-ayah tap must not overwrite a previous surah bookmark.
     _clearResumeContext();
+    _clearPlaylistResumeContext();
     try {
       final savedOnlineRecitation = await store.readSection('onlineRecitation');
       if (savedOnlineRecitation != null &&
@@ -939,6 +947,7 @@ class QuranAudioPlayer {
       }
     };
     _clearResumeContext();
+    _clearPlaylistResumeContext();
     final uri = Uri.tryParse(url);
     if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
       throw const FormatException('Invalid audio URL');
@@ -960,8 +969,7 @@ class QuranAudioPlayer {
     looping = false;
     await player.stop();
     _clearResumeContext();
-    _resumePlaylistId = null;
-    _resumePlaylistReciterId = null;
+    _clearPlaylistResumeContext();
   }
 
   void dispose() {
@@ -1029,6 +1037,49 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
       // finished loading. Wait for it before resolving the saved reciter.
       await loaded;
       if (!mounted) return;
+      // Prefer a saved playlist bookmark so "continue" restores the queue,
+      // not just the chapter currently audible when the app was closed.
+      final playlistRaw =
+          await widget.store.readSection('quranPlaylistResume');
+      if (playlistRaw != null) {
+        try {
+          final playlistPoint = QuranPlaylistResumePoint.fromJson(
+            jsonDecode(playlistRaw) as Map<String, dynamic>,
+          );
+          final matches = _playlists
+              .where((item) => item.id == playlistPoint.playlistId)
+              .toList();
+          final playlist = matches.isEmpty ? null : matches.first;
+          final reciterMatches = cat.reciters
+              .where((item) => item.id == playlistPoint.reciterId)
+              .toList();
+          final playlistReciter =
+              reciterMatches.isEmpty ? null : reciterMatches.first;
+          if (playlist != null &&
+              playlistReciter != null &&
+              playlistPoint.surah <= widget.corpus.surahs.length) {
+            final resumed = await audio.playPlaylist(
+              playlistReciter,
+              playlist,
+              widget.corpus,
+              resumeSurah: playlistPoint.surah,
+              resumeSurahOffset: playlistPoint.surahOffset,
+              initialPosition: Duration(
+                milliseconds: playlistPoint.positionMilliseconds,
+              ),
+            );
+            if (resumed) {
+              if (mounted) setState(() => selectedSurah = playlistPoint.surah);
+              msg(tr('تم استكمال قائمة التشغيل من آخر موضع محفوظ.', 'Playlist resumed from its last saved position.'));
+              return;
+            }
+          }
+        } catch (_) {
+          // A damaged or deleted playlist bookmark should not block the
+          // regular single-surah resume point below.
+        }
+      }
+
       final raw = await widget.store.readSection('quranResume');
       if (raw == null) {
         msg(tr('لا يوجد موضع تلاوة محفوظ بعد.', 'No saved recitation position yet.'));
