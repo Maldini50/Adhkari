@@ -224,6 +224,28 @@ class Alerts {
     return await android?.requestExactAlarmsPermission() ?? true;
   }
 
+  /// Shows the currently selected salawat text immediately so the user can
+  /// verify notification permission, wording and presentation on this device.
+  Future<void> previewSalawat(Settings s) async {
+    await init();
+    final phrases = s.language == 'ar' ? salawatPhrasesAr : salawatPhrasesEn;
+    final index = s.salawatPhraseIndex.clamp(0, phrases.length - 1);
+    await plugin.show(
+      9999,
+      s.language == 'ar' ? 'تذكير بالصلاة على النبي ﷺ' : 'Salawat reminder',
+      phrases[index],
+      const NotificationDetails(
+        android: AndroidNotificationDetails(
+          'salawat',
+          'Salawat reminders',
+          channelDescription: 'Daily reminders to send blessings upon Prophet Muhammad',
+          importance: Importance.high,
+        ),
+        iOS: DarwinNotificationDetails(),
+      ),
+    );
+  }
+
   Future<void> schedule(Settings s) {
     final work = _queue.then((_) => _schedule(s));
     _queue = work.catchError((Object _) {});
