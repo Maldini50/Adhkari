@@ -122,6 +122,23 @@ void main() {
     expect(fajrReminder.at.isBefore(fajrAlert.at), isTrue);
   });
 
+  test('only enabled prayers receive their own alert and advance reminder', () {
+    final settings = Settings()
+      ..alerts = {for (final p in Salat.values) p: false}
+      ..reminders = {for (final p in Salat.values) p: false}
+      ..alerts[Salat.asr] = true
+      ..reminders[Salat.maghrib] = true;
+    final now =
+        tz.TZDateTime(tz.getLocation('Africa/Cairo'), 2026, 12, 26, 0);
+    final events = buildAlertEvents(settings, now);
+
+    expect(events.map((event) => event.id), contains(1000 + 4 * 2));
+    expect(events.map((event) => event.id), contains(1000 + 4 * 2 + 1));
+    expect(events.map((event) => event.id), isNot(contains(1000)));
+    expect(events.map((event) => event.id), isNot(contains(1001)));
+    expect(events.length, 2);
+  });
+
   test('after-prayer adhkar ignore invalid non-zero sentinel values', () {
     final settings = Settings()
       ..alerts = {for (final p in Salat.values) p: false}
