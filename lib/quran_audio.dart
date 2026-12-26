@@ -985,7 +985,7 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
                       if (audio.player.playing) {
                         await audio.player.pause();
                       } else if (audio.player.processingState == ProcessingState.ready) {
-                        await audio.player.play();
+                        audio._startPlayback();
                       }
                     },
                     icon: Icon(state?.playing == true ? Icons.pause_circle_filled : Icons.play_circle_fill, size: 34),
