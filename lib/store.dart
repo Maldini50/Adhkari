@@ -139,7 +139,6 @@ class Settings {
     salawatPhraseIndex = rawSalawatPhrase is int
         ? rawSalawatPhrase.clamp(0, 5)
         : 0;
-    final rawSalawatRepeat = j['salawatRepeatMinutes'];
     // Ignore the old user-selected duration; sessions are fixed at 24 hours.
     salawatRepeatMinutes = 1440;
     final rawSalawatInterval = j['salawatIntervalMinutes'];
