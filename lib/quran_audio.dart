@@ -762,6 +762,7 @@ class QuranAudioPlayer {
       await catalog.load();
       final localFile = await catalog.localSurah(reciter, surah);
       if (localFile != null) {
+        _lastKnownSingleSourceIndex = 0;
         await player.setAudioSource(
           AudioSource.file(
             localFile,
@@ -785,6 +786,7 @@ class QuranAudioPlayer {
       if (fullSurahUri != null &&
           fullSurahUri.scheme == 'https' &&
           fullSurahUri.host.isNotEmpty) {
+        _lastKnownSingleSourceIndex = 0;
         await player.setAudioSource(
           AudioSource.uri(
             fullSurahUri,
