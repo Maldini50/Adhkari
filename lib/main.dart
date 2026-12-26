@@ -1771,25 +1771,62 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
                               style: Theme.of(ctx).textTheme.labelLarge),
                           const SizedBox(height: 8),
                           DropdownButtonFormField<int>(
-                            value: s.salawatIntervalMinutes,
+                            value: const [1, 5, 10, 15, 20, 30]
+                                    .contains(s.salawatIntervalMinutes)
+                                ? s.salawatIntervalMinutes
+                                : -1,
                             isExpanded: true,
                             decoration: const InputDecoration(
                               border: OutlineInputBorder(),
                               prefixIcon: Icon(Icons.repeat_rounded),
                             ),
                             items: [
-                              for (final minutes in [5, 10, 15])
+                              for (final minutes in [1, 5, 10, 15, 20, 30])
                                 DropdownMenuItem(
                                   value: minutes,
                                   child: Text(tr('كل $minutes دقيقة', 'Every $minutes minutes')),
                                 ),
+                              DropdownMenuItem(
+                                value: -1,
+                                child: Text(tr('فاصل مخصص', 'Custom interval')),
+                              ),
                             ],
                             onChanged: (value) async {
                               if (value == null) return;
-                              s.salawatIntervalMinutes = value;
+                              if (value == -1) {
+                                if (const [1, 5, 10, 15, 20, 30]
+                                    .contains(s.salawatIntervalMinutes)) {
+                                  s.salawatIntervalMinutes = 3;
+                                }
+                              } else {
+                                s.salawatIntervalMinutes = value;
+                              }
                               await changed();
                             },
                           ),
+                          if (!const [1, 5, 10, 15, 20, 30]
+                              .contains(s.salawatIntervalMinutes)) ...[
+                            const SizedBox(height: 10),
+                            TextFormField(
+                              key: ValueKey('salawat-custom-${s.salawatIntervalMinutes}'),
+                              initialValue: s.salawatIntervalMinutes.toString(),
+                              keyboardType: TextInputType.number,
+                              decoration: InputDecoration(
+                                border: const OutlineInputBorder(),
+                                labelText: tr('الفاصل بالدقائق', 'Interval in minutes'),
+                                helperText: tr('من دقيقة واحدة إلى 1440 دقيقة', 'From 1 to 1440 minutes'),
+                              ),
+                              onFieldSubmitted: (raw) async {
+                                final minutes = int.tryParse(raw.trim());
+                                if (minutes == null || minutes < 1 || minutes > 1440) {
+                                  message(tr('أدخل رقمًا من 1 إلى 1440 دقيقة.', 'Enter a value from 1 to 1440 minutes.'));
+                                  return;
+                                }
+                                s.salawatIntervalMinutes = minutes;
+                                await changed();
+                              },
+                            ),
+                          ],
                           const SizedBox(height: 14),
                           Text(
                             tr('التذكير يتكرر يوميًا حتى تضغط على إيقاف التذكير.', 'Reminders repeat every day until you press Stop reminders.'),
