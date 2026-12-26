@@ -43,6 +43,15 @@ class _OnlineRecitersCardState extends State<OnlineRecitersCard> {
   String tr(String ar, String en) => widget.ar ? ar : en;
 
   @override
+  void didUpdateWidget(covariant OnlineRecitersCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.surahNumber != widget.surahNumber) {
+      _playRequest++;
+      if (playing) setState(() => playing = false);
+    }
+  }
+
+  @override
   void dispose() {
     _searchRequest++;
     _reciterRequest++;
@@ -141,6 +150,7 @@ class _OnlineRecitersCardState extends State<OnlineRecitersCard> {
       selectedReciterName = reciter['name'] as String?;
       selectedRecitation = null;
       recitations = [];
+      playing = false;
       loadingRecitations = true;
       error = null;
     });
@@ -322,7 +332,12 @@ class _OnlineRecitersCardState extends State<OnlineRecitersCard> {
                     ),
                 ],
                 onChanged: (value) async {
-                  setState(() => selectedRecitation = value);
+                  _playRequest++;
+                  setState(() {
+                    selectedRecitation = value;
+                    playing = false;
+                    error = null;
+                  });
                   if (value != null) {
                     await widget.onRecitationSelected?.call(value);
                   }
