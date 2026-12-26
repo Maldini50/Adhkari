@@ -467,6 +467,17 @@ Uri? mp3QuranAudioUri(Map files) {
       valid(medium is Map ? medium['url'] : null);
 }
 
+int? playlistResumeIndex(List<int> sourceSurahs, int surah, int offset) {
+  if (offset < 0) return null;
+  var seen = 0;
+  for (var index = 0; index < sourceSurahs.length; index++) {
+    if (sourceSurahs[index] != surah) continue;
+    if (seen == offset) return index;
+    seen++;
+  }
+  return null;
+}
+
 class QuranAudioPlayer {
   static QuranAudioPlayer? _shared;
   static QuranAudioPlayer shared(LocalStore store) =>
@@ -484,6 +495,9 @@ class QuranAudioPlayer {
   bool _retryingPlayback = false;
   Duration _lastKnownPosition = Duration.zero;
   int _lastKnownPlaylistIndex = 0;
+  List<int> _playlistSourceSurahs = const [];
+  int? _lastKnownPlaylistSurah;
+  int _lastKnownPlaylistSurahOffset = 0;
   late final StreamSubscription<Duration> _resumePositionSubscription;
   late final StreamSubscription<bool> _resumePlayingSubscription;
   late final StreamSubscription<int?> _playlistIndexSubscription;
@@ -504,7 +518,17 @@ class QuranAudioPlayer {
       if (!playing) unawaited(_persistResumePoint());
     });
     _playlistIndexSubscription = player.currentIndexStream.listen((index) {
-      if (index != null && index >= 0) _lastKnownPlaylistIndex = index;
+      if (index == null || index < 0) return;
+      _lastKnownPlaylistIndex = index;
+      if (index >= _playlistSourceSurahs.length) return;
+      final surah = _playlistSourceSurahs[index];
+      _lastKnownPlaylistSurah = surah;
+      _lastKnownPlaylistSurahOffset = 0;
+      for (var i = 0; i < index; i++) {
+        if (_playlistSourceSurahs[i] == surah) {
+          _lastKnownPlaylistSurahOffset++;
+        }
+      }
     });
   }
 
@@ -787,6 +811,8 @@ class QuranAudioPlayer {
     QuranCorpus corpus, {
     int initialIndex = 0,
     Duration initialPosition = Duration.zero,
+    int? resumeSurah,
+    int resumeSurahOffset = 0,
   }) async {
     _lastKnownPlaylistIndex = initialIndex;
     _lastKnownPosition = initialPosition;
@@ -796,6 +822,8 @@ class QuranAudioPlayer {
           corpus,
           initialIndex: _lastKnownPlaylistIndex,
           initialPosition: _lastKnownPosition,
+          resumeSurah: _lastKnownPlaylistSurah,
+          resumeSurahOffset: _lastKnownPlaylistSurahOffset,
         );
     try {
       // A multi-surah queue needs per-item tracking; don't overwrite a single
@@ -804,19 +832,24 @@ class QuranAudioPlayer {
       final catalog = AudioCatalog(store);
       await catalog.load();
       final sources = <AudioSource>[];
+      final sourceSurahs = <int>[];
+      void addSource(int surah, AudioSource source) {
+        sources.add(source);
+        sourceSurahs.add(surah);
+      }
       final incomplete = <int>[];
       for (final surah in playlist.surahs) {
         if (surah < 1 || surah > corpus.surahs.length) continue;
         final localFull = await catalog.localSurah(reciter, surah);
         if (localFull != null) {
-          sources.add(AudioSource.file(localFull, tag: MediaItem(id: 'surah-$surah', album: 'القرآن الكريم', title: 'سورة ${corpus.surahs[surah - 1].name}')));
+          addSource(surah, AudioSource.file(localFull, tag: MediaItem(id: 'surah-$surah', album: 'القرآن الكريم', title: 'سورة ${corpus.surahs[surah - 1].name}')));
           continue;
         }
         final fullUrl = reciter.surahUrls['$surah'];
         if (fullUrl != null) {
           final uri = Uri.tryParse(fullUrl);
           if (uri != null && uri.scheme == 'https' && uri.host.isNotEmpty) {
-            sources.add(AudioSource.uri(uri, tag: MediaItem(id: 'surah-$surah', album: 'القرآن الكريم', title: 'سورة ${corpus.surahs[surah - 1].name}')));
+            addSource(surah, AudioSource.uri(uri, tag: MediaItem(id: 'surah-$surah', album: 'القرآن الكريم', title: 'سورة ${corpus.surahs[surah - 1].name}')));
             continue;
           }
         }
@@ -826,13 +859,13 @@ class QuranAudioPlayer {
           final key = '$surah:$verse';
           final localVerse = await catalog.local(reciter, key);
           if (localVerse != null) {
-            sources.add(AudioSource.file(localVerse, tag: MediaItem(id: key, album: 'القرآن الكريم', title: 'آية $key')));
+            addSource(surah, AudioSource.file(localVerse, tag: MediaItem(id: key, album: 'القرآن الكريم', title: 'آية $key')));
             continue;
           }
           final verseUrl = reciter.urls[key];
           final uri = verseUrl == null ? null : Uri.tryParse(verseUrl);
           if (uri != null && uri.scheme == 'https' && uri.host.isNotEmpty) {
-            sources.add(AudioSource.uri(uri, tag: MediaItem(id: key, album: 'القرآن الكريم', title: 'آية $key')));
+            addSource(surah, AudioSource.uri(uri, tag: MediaItem(id: key, album: 'القرآن الكريم', title: 'آية $key')));
           }
         }
         if (sources.length - sourceCountBeforeSurah < chapter.count) {
@@ -843,9 +876,19 @@ class QuranAudioPlayer {
       if (sources.isEmpty) return false;
       // The rebuilt queue may omit unavailable recordings, so keep the
       // requested index within the actual source list before seeking.
-      final safeInitialIndex =
-          initialIndex.clamp(0, sources.length - 1).toInt();
+      final requestedResumeIndex = resumeSurah == null
+          ? null
+          : playlistResumeIndex(sourceSurahs, resumeSurah, resumeSurahOffset);
+      final safeInitialIndex = (requestedResumeIndex ?? initialIndex)
+          .clamp(0, sources.length - 1)
+          .toInt();
+      _playlistSourceSurahs = List.unmodifiable(sourceSurahs);
       _lastKnownPlaylistIndex = safeInitialIndex;
+      _lastKnownPlaylistSurah = sourceSurahs[safeInitialIndex];
+      _lastKnownPlaylistSurahOffset = sourceSurahs
+          .take(safeInitialIndex)
+          .where((number) => number == _lastKnownPlaylistSurah)
+          .length;
       await player.setAudioSources(
         sources,
         initialIndex: safeInitialIndex,
