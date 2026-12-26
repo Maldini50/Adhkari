@@ -127,7 +127,9 @@ void main() {
       ..alerts = {for (final p in Salat.values) p: false}
       ..reminders = {for (final p in Salat.values) p: false}
       ..alerts[Salat.asr] = true
-      ..reminders[Salat.maghrib] = true;
+      ..reminders[Salat.maghrib] = true
+      // Keep optional after-prayer adhkar disabled in this prayer-only test.
+      ..azkarReminders = {};
     final now =
         tz.TZDateTime(tz.getLocation('Africa/Cairo'), 2026, 12, 26, 0);
     final events = buildAlertEvents(settings, now);
