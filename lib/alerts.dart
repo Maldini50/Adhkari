@@ -34,7 +34,7 @@ int salawatIntervalFor(Settings settings) =>
 /// Resolve the selected phrase safely for both preview and recurring alerts.
 String salawatPhraseFor(Settings settings) {
   final phrases = settings.language == 'ar' ? salawatPhrasesAr : salawatPhrasesEn;
-  final index = settings.salawatPhraseIndex.clamp(0, phrases.length - 1);
+  final index = settings.salawatPhraseIndex.clamp(0, phrases.length - 1).toInt();
   return phrases[index];
 }
 
