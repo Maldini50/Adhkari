@@ -684,6 +684,9 @@ class QuranAudioPlayer {
   }
 
   void dispose() {
+    // Capture the final position before disposing the player; the periodic
+    // five-second checkpoint may otherwise leave the bookmark slightly stale.
+    unawaited(_persistResumePoint());
     _resumePositionSubscription.cancel();
     _resumePlayingSubscription.cancel();
     player.dispose();
