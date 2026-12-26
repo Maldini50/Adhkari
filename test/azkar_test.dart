@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:adhkari/azkar.dart';
 import 'package:adhkari/alerts.dart';
 import 'package:adhkari/store.dart';
+import 'package:adhkari/quran.dart' show dayKey;
 
 class MemoryAzkarStore extends LocalStore {
   final data = <String, String>{};
