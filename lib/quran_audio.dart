@@ -839,10 +839,25 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
   QuranFavorites _favorites = const QuranFavorites({});
   List<QuranPlaylist> _playlists = [];
   bool _showFavoritesOnly = false;
+  String? _savedOnlineRecitation;
 
   @override
   void initState() {
     super.initState();
+    _loadSavedOnlineRecitation();
+  }
+
+  Future<void> _loadSavedOnlineRecitation() async {
+    try {
+      final raw = await widget.store.readSection('onlineRecitation');
+      if (raw == null || raw.isEmpty || !mounted) return;
+      final decoded = jsonDecode(raw);
+      if (decoded is String && decoded.trim().isNotEmpty) {
+        setState(() => _savedOnlineRecitation = decoded.trim());
+      }
+    } catch (_) {
+      // Ignore an invalid optional online-reciter preference.
+    }
   }
 
   Future<void> _resumeLastRecitation() async {
@@ -1481,6 +1496,7 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
               OnlineRecitersCard(
                 ar: widget.ar,
                 surahNumber: selectedSurah,
+                initialRecitationCode: _savedOnlineRecitation,
                 onPlay: (url) {
                   return audio.playRemote(url);
                 },
