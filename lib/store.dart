@@ -21,6 +21,9 @@ class Settings {
   bool salawatReminderEnabled = false;
   int salawatReminderMinute = 12 * 60;
   int salawatPhraseIndex = 0;
+  // 0 means one daily notification; otherwise repeat every five minutes
+  // through the selected duration (inclusive), up to thirty minutes.
+  int salawatRepeatMinutes = 0;
   Map<String, int> azkarReminders = {};
   List<Voice> voices = [];
   Map<Salat, String?> selectedVoices = {};
@@ -52,6 +55,7 @@ class Settings {
         'salawatReminderEnabled': salawatReminderEnabled,
         'salawatReminderMinute': salawatReminderMinute,
         'salawatPhraseIndex': salawatPhraseIndex,
+        'salawatRepeatMinutes': salawatRepeatMinutes,
         'azkarReminders': azkarReminders,
         'voices': voices.map((v) => v.toJson()).toList(),
         'selectedVoices': {
@@ -133,6 +137,11 @@ class Settings {
     final rawSalawatPhrase = j['salawatPhraseIndex'];
     salawatPhraseIndex = rawSalawatPhrase is int
         ? rawSalawatPhrase.clamp(0, 5)
+        : 0;
+    final rawSalawatRepeat = j['salawatRepeatMinutes'];
+    salawatRepeatMinutes = rawSalawatRepeat is int &&
+            const [0, 5, 10, 15, 20, 25, 30].contains(rawSalawatRepeat)
+        ? rawSalawatRepeat
         : 0;
     final rawReminders = j['azkarReminders'];
     // Keep only supported reminder types. "after" is an opt-in
