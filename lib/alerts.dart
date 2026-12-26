@@ -109,7 +109,21 @@ class Alerts {
 
   /// Cache one openly licensed mosque photograph for expanded Android prayer
   /// notifications. If the network is unavailable, alerts remain text-only.
-  Future<String?> _loadMosqueImage() => _mosqueImage ??= _downloadMosqueImage();
+  Future<String?> _loadMosqueImage() async {
+    final cached = _mosqueImage;
+    if (cached != null) return cached;
+
+    // Do not permanently cache a temporary network failure. A later schedule
+    // can retry the optional image while the prayer notification itself
+    // remains available as a text notification.
+    final pending = _downloadMosqueImage();
+    _mosqueImage = pending;
+    final result = await pending;
+    if (result == null && identical(_mosqueImage, pending)) {
+      _mosqueImage = null;
+    }
+    return result;
+  }
 
   Future<String?> _downloadMosqueImage() async {
     final client = HttpClient()
