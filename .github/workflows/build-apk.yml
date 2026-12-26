@@ -68,6 +68,17 @@ jobs:
           name: Adhkari-Android-APK
           path: build-output
 
+      - name: Prepare Android emulator CPU acceleration
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -e /dev/kvm && -r /dev/kvm && -w /dev/kvm ]]; then
+            echo "KVM is available; emulator can use hardware acceleration."
+          else
+            echo "KVM is unavailable; allowing the emulator's documented TCG software fallback."
+            echo "ANDROID_I_WANT_MY_TCG=yes" >> "$GITHUB_ENV"
+          fi
+
       - name: Start Android 11 emulator and smoke-test app launch
         uses: reactivecircus/android-emulator-runner@v2
         with:
