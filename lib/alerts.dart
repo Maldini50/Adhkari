@@ -115,29 +115,6 @@ List<AlertEvent> buildAlertEvents(Settings s, tz.TZDateTime now) {
       }
     }
   }
-  if (s.salawatReminderEnabled) {
-    final interval = const [5, 10, 15].contains(s.salawatIntervalMinutes)
-        ? s.salawatIntervalMinutes
-        : 5;
-    final phrases = ar ? salawatPhrasesAr : salawatPhrasesEn;
-    final phraseIndex = s.salawatPhraseIndex.clamp(0, phrases.length - 1);
-    // Keep a rolling six-day queue. It is refreshed whenever the app
-    // reschedules notifications, and remains active until manually stopped.
-    var at = now.add(Duration(minutes: interval));
-    final horizon = now.add(const Duration(days: 6));
-    var index = 0;
-    while (at.isBefore(horizon) && index < 1800) {
-      events.add(AlertEvent(
-        5000 + index,
-        at,
-        ar ? 'صلِّ على محمد ﷺ' : 'Send blessings upon Muhammad ﷺ',
-        phrases[phraseIndex],
-        salawat: true,
-      ));
-      at = at.add(Duration(minutes: interval));
-      index++;
-    }
-  }
   events.sort((a, b) => a.at.compareTo(b.at));
   return events;
 }
@@ -277,7 +254,7 @@ class Alerts {
             events.any((event) => !event.azkar)
         ? await _loadMosqueImage()
         : null;
-    for (final e in events.take(Platform.isIOS ? 60 : events.length)) {
+    for (final e in events.where((event) => !event.salawat).take(Platform.isIOS ? 60 : events.length)) {
       final voice = e.voice;
       await plugin.zonedSchedule(
           e.id,
@@ -323,6 +300,34 @@ class Alerts {
           androidScheduleMode: exact
               ? AndroidScheduleMode.exactAllowWhileIdle
               : AndroidScheduleMode.inexactAllowWhileIdle);
+    }
+    if (s.salawatReminderEnabled) {
+      final interval = const [5, 10, 15].contains(s.salawatIntervalMinutes)
+          ? s.salawatIntervalMinutes
+          : 5;
+      final phrases = s.language == 'ar' ? salawatPhrasesAr : salawatPhrasesEn;
+      final phraseIndex = s.salawatPhraseIndex.clamp(0, phrases.length - 1);
+      await plugin.periodicallyShowWithDuration(
+        id: 5000,
+        title: s.language == 'ar'
+            ? 'صلِّ على محمد ﷺ'
+            : 'Send blessings upon Muhammad ﷺ',
+        body: phrases[phraseIndex],
+        repeatDurationInterval: Duration(minutes: interval),
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'salawat',
+            'Salawat reminders',
+            channelDescription: 'Recurring reminders to send blessings upon Prophet Muhammad',
+            importance: Importance.high,
+            priority: Priority.high,
+          ),
+          iOS: DarwinNotificationDetails(),
+        ),
+        androidScheduleMode: exact
+            ? AndroidScheduleMode.exactAllowWhileIdle
+            : AndroidScheduleMode.inexactAllowWhileIdle,
+      );
     }
   }
 }
