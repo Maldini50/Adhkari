@@ -471,7 +471,7 @@ class QuranAudioPlayer {
         }
       }
       await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
-      unawaited(player.play().catchError((Object _) {}));
+      await player.play();
       return true;
     } catch (_) {
       return false;
@@ -557,7 +557,7 @@ class QuranAudioPlayer {
         await player.setAudioSource(AudioSource.file(localFile, tag: MediaItem(id: 'surah-$surah', album: 'القرآن الكريم', title: 'سورة $surah')));
         _setResumeContext(reciter, surah);
         await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
-        unawaited(player.play().catchError((Object _) {}));
+        await player.play();
         return true;
       }
       final fullSurahUrl = reciter.surahUrls['$surah'];
@@ -567,7 +567,7 @@ class QuranAudioPlayer {
         await player.setAudioSource(AudioSource.uri(uri, tag: MediaItem(id: 'surah-$surah', album: 'القرآن الكريم', title: 'سورة $surah')));
         _setResumeContext(reciter, surah);
         await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
-        unawaited(player.play().catchError((Object _) {}));
+        await player.play();
         return true;
       }
       final sources = <AudioSource>[];
@@ -588,7 +588,7 @@ class QuranAudioPlayer {
       await player.setAudioSources(sources);
       _setResumeContext(reciter, surah);
       await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
-      unawaited(player.play().catchError((Object _) {}));
+      await player.play();
       return true;
     } catch (_) {
       return false;
@@ -646,7 +646,7 @@ class QuranAudioPlayer {
       await player.setAudioSources(sources);
       await player.setLoopMode(LoopMode.off);
       looping = false;
-      unawaited(player.play().catchError((Object _) {}));
+      await player.play();
       return true;
     } catch (_) {
       return false;
@@ -660,7 +660,7 @@ class QuranAudioPlayer {
     }
     await player.setAudioSource(AudioSource.uri(uri, tag: MediaItem(id: 'quran-recitation', album: 'القرآن الكريم', title: 'تلاوة قرآنية')));
     await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
-    unawaited(player.play().catchError((Object _) {}));
+    await player.play();
   }
 
   Future<void> repeat() async {
