@@ -580,6 +580,7 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
   StreamSubscription<Duration>? _positionSubscription;
   DateTime _lastResumeSave = DateTime.fromMillisecondsSinceEpoch(0);
   int _playingSurah = 1;
+  bool _bookmarkEnabled = true;
 
   @override
   void initState() {
@@ -595,7 +596,7 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
 
   Future<void> _saveResumePoint(Duration position) async {
     final reciter = cat.current;
-    if (reciter == null) return;
+    if (!_bookmarkEnabled || reciter == null) return;
     final point = QuranResumePoint(
       reciterId: reciter.id,
       surah: _playingSurah,
@@ -632,6 +633,7 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
       }
       await audio.player.seek(Duration(milliseconds: point.positionMilliseconds));
       _playingSurah = point.surah;
+      _bookmarkEnabled = true;
       if (mounted) setState(() => selectedSurah = point.surah);
       msg(tr('تم استكمال التلاوة من آخر موضع محفوظ.', 'Resumed from the last saved position.'));
     } catch (_) {
@@ -942,6 +944,7 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
                     onPressed: () async {
                       final chapter = widget.corpus.surahs[selectedSurah - 1];
                       _playingSurah = selectedSurah;
+                      _bookmarkEnabled = true;
                       final ok = await audio.playSurah(
                           cat.current!, selectedSurah, chapter.count);
                       if (!ok) msg(tr('لا توجد آيات صوتية متاحة لهذه السورة. أضف روابط أو ملفات مرخصة أولًا.',
@@ -959,7 +962,10 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
               OnlineRecitersCard(
                 ar: widget.ar,
                 surahNumber: selectedSurah,
-                onPlay: audio.playRemote,
+                onPlay: (url) {
+                  _bookmarkEnabled = false;
+                  return audio.playRemote(url);
+                },
                 onRecitationSelected: (code) =>
                     widget.store.writeSection('onlineRecitation', jsonEncode(code)),
               ),
