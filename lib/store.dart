@@ -60,7 +60,6 @@ class Settings {
     cityIndex = rawCityIndex is int
         ? rawCityIndex.clamp(0, cities.length - 1)
         : 0;
-    // Clear a previously selected custom city when the restored settings use a built-in city.
     customCity = null;
     final c = j['custom'];
     if (c != null) {
@@ -87,13 +86,8 @@ class Settings {
       } catch (_) {
         throw const FormatException('Unknown custom city time zone');
       }
-      customCity = City(
-        (c['ar'] as String).trim(),
-        (c['en'] as String).trim(),
-        lat,
-        lon,
-        zone,
-      );
+      customCity = City((c['ar'] as String).trim(),
+          (c['en'] as String).trim(), lat, lon, zone);
     }
     language = j['language'] == 'en' ? 'en' : 'ar';
     theme = const ['light', 'dark', 'system'].contains(j['theme'])
@@ -137,23 +131,34 @@ class Settings {
       for (final rawVoice in rawVoices) {
         if (rawVoice is! Map) continue;
         try {
-          final voice = Voice.fromJson(
-              Map<String, dynamic>.from(rawVoice));
+          final voice = Voice.fromJson(Map<String, dynamic>.from(rawVoice));
+          final validExtension = RegExp(r'^[a-z0-9]{1,8}$', caseSensitive: false)
+              .hasMatch(voice.extension);
           if (voice.id.trim().isNotEmpty &&
-              voice.name.trim().isNotEmpty &&
-              RegExp(r'^[a-z0-9]{1,8}    for (final p in Salat.values) {
+              voice.name.trim().isNotEmpty && validExtension) {
+            voices.add(voice);
+          }
+        } catch (_) {
+          // Ignore a damaged custom sound entry without losing other settings.
+        }
+      }
+    }
+    for (final p in Salat.values) {
       final selectedVoice = j['selectedVoices'] is Map
           ? (j['selectedVoices'] as Map)[p.name]
           : null;
       selectedVoices[p] = selectedVoice is String ? selectedVoice : null;
-      final rawOffset =
-          j['offsets'] is Map ? (j['offsets'] as Map)[p.name] : null;
+      final rawOffset = j['offsets'] is Map
+          ? (j['offsets'] as Map)[p.name]
+          : null;
       offsets[p] = rawOffset is int ? rawOffset.clamp(-30, 30) : 0;
-      final rawAlert =
-          j['alerts'] is Map ? (j['alerts'] as Map)[p.name] : null;
+      final rawAlert = j['alerts'] is Map
+          ? (j['alerts'] as Map)[p.name]
+          : null;
       alerts[p] = rawAlert is bool ? rawAlert : false;
-      final rawReminder =
-          j['reminders'] is Map ? (j['reminders'] as Map)[p.name] : null;
+      final rawReminder = j['reminders'] is Map
+          ? (j['reminders'] as Map)[p.name]
+          : null;
       reminders[p] = rawReminder is bool ? rawReminder : false;
     }
   }
