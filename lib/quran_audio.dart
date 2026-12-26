@@ -579,48 +579,97 @@ class QuranAudioPlayer {
     }
   }
 
-  Future<bool> playSurah(Reciter reciter, int surah, int verseCount) async {
+  Future<bool> playSurah(
+    Reciter reciter,
+    int surah,
+    int verseCount, {
+    Duration initialPosition = Duration.zero,
+  }) async {
     try {
       final catalog = AudioCatalog(store);
       await catalog.load();
       final localFile = await catalog.localSurah(reciter, surah);
       if (localFile != null) {
-        await player.setAudioSource(AudioSource.file(localFile, tag: MediaItem(id: 'surah-$surah', album: 'القرآن الكريم', title: 'سورة $surah')));
+        await player.setAudioSource(
+          AudioSource.file(
+            localFile,
+            tag: MediaItem(
+              id: 'surah-$surah',
+              album: 'القرآن الكريم',
+              title: 'سورة $surah',
+            ),
+          ),
+          initialPosition: initialPosition,
+        );
         await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
-        // Set bookmark identity before play() can emit its first events.
         _setResumeContext(reciter, surah);
         _startPlayback();
         return true;
       }
+
       final fullSurahUrl = reciter.surahUrls['$surah'];
       if (fullSurahUrl != null) {
         final uri = Uri.tryParse(fullSurahUrl);
-        if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) return false;
-        await player.setAudioSource(AudioSource.uri(uri, tag: MediaItem(id: 'surah-$surah', album: 'القرآن الكريم', title: 'سورة $surah')));
+        if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+          return false;
+        }
+        await player.setAudioSource(
+          AudioSource.uri(
+            uri,
+            tag: MediaItem(
+              id: 'surah-$surah',
+              album: 'القرآن الكريم',
+              title: 'سورة $surah',
+            ),
+          ),
+          initialPosition: initialPosition,
+        );
         await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
-        // Set bookmark identity before play() can emit its first events.
         _setResumeContext(reciter, surah);
         _startPlayback();
         return true;
       }
+
       final sources = <AudioSource>[];
       for (int verse = 1; verse <= verseCount; verse++) {
         final key = '$surah:$verse';
         final file = await catalog.local(reciter, key);
         if (file != null) {
-          sources.add(AudioSource.file(file, tag: MediaItem(id: key, album: 'القرآن الكريم', title: 'آية $key')));
+          sources.add(
+            AudioSource.file(
+              file,
+              tag: MediaItem(
+                id: key,
+                album: 'القرآن الكريم',
+                title: 'آية $key',
+              ),
+            ),
+          );
           continue;
         }
         final url = reciter.urls[key];
         if (url == null) continue;
         final uri = Uri.tryParse(url);
-        if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) continue;
-        sources.add(AudioSource.uri(uri, tag: MediaItem(id: key, album: 'القرآن الكريم', title: 'آية $key')));
+        if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+          continue;
+        }
+        sources.add(
+          AudioSource.uri(
+            uri,
+            tag: MediaItem(
+              id: key,
+              album: 'القرآن الكريم',
+              title: 'آية $key',
+            ),
+          ),
+        );
       }
       if (sources.isEmpty) return false;
-      await player.setAudioSources(sources);
+      await player.setAudioSources(
+        sources,
+        initialPosition: initialPosition,
+      );
       await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
-      // Set bookmark identity before play() can emit its first events.
       _setResumeContext(reciter, surah);
       _startPlayback();
       return true;
@@ -761,15 +810,20 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
         return;
       }
       final chapter = widget.corpus.surahs[point.surah - 1];
-      final ok = await audio.playSurah(reciter, point.surah, chapter.count);
+      final ok = await audio.playSurah(
+        reciter,
+        point.surah,
+        chapter.count,
+        initialPosition: Duration(
+          milliseconds: point.positionForDuration(
+            audio.player.duration?.inMilliseconds,
+          ),
+        ),
+      );
       if (!ok) {
         msg(tr('تعذر استكمال التلاوة. تحقق من الملفات أو الإنترنت.', 'Could not resume. Check audio files or your connection.'));
         return;
       }
-      final durationMilliseconds = audio.player.duration?.inMilliseconds;
-      await audio.player.seek(Duration(
-        milliseconds: point.positionForDuration(durationMilliseconds),
-      ));
       if (mounted) setState(() => selectedSurah = point.surah);
       msg(tr('تم استكمال التلاوة من آخر موضع محفوظ.', 'Resumed from the last saved position.'));
     } catch (_) {
