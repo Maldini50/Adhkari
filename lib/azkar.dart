@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'alerts.dart';
-import 'quran.dart' show dayKey;
+import 'quran.dart' show dayKey, searchArabic;
 import 'store.dart';
 
 const azkarGroups = ['morning', 'evening', 'sleep', 'after'];
@@ -260,14 +260,14 @@ class _AzkarScreenState extends State<AzkarScreen> {
           ]);
         }
         final g = group!;
-        final query = searchQuery.trim().toLowerCase();
+        final query = searchArabic(searchQuery);
         final entries = all.where((d) {
           if (d.group != g || (onlyFavorites && !favorites.contains(d))) {
             return false;
           }
           if (query.isEmpty) return true;
           return [d.title, d.phrase ?? '', d.narration, d.reference, d.grade]
-              .any((value) => value.toLowerCase().contains(query));
+              .any((value) => searchArabic(value).contains(query));
         }).toList();
         return ListView(padding: const EdgeInsets.all(12), children: [
           TextButton.icon(
