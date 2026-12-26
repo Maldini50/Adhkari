@@ -982,11 +982,21 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
         }
       }
 
-      // A fresh installation must be able to play Quran audio immediately.
-      // This is MP3Quran's documented Hafs recitation code; users can change
-      // the reciter and riwayah from the online catalogue at any time.
+      // Default to a known Hafs recitation on first launch.
       saved ??= 'mahmoud-husary/r1';
-      if (!RegExp(r'^[a-z0-9-]+/r[0-9]+
+      final parts = saved.split('/');
+      final valid = parts.length == 2 &&
+          parts[0].isNotEmpty &&
+          parts[1].startsWith('r') &&
+          int.tryParse(parts[1].substring(1)) != null;
+      if (!valid) saved = 'mahmoud-husary/r1';
+
+      await widget.store.writeSection('onlineRecitation', jsonEncode(saved));
+      if (mounted) setState(() => _savedOnlineRecitation = saved);
+    } catch (_) {
+      // Keep the page usable if the preference store is temporarily unavailable.
+    }
+  }
 
   Future<void> _resumeLastRecitation() async {
     try {
