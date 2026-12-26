@@ -12,6 +12,7 @@ class OnlineRecitersCard extends StatefulWidget {
   final int surahNumber;
   final Future<void> Function(String url) onPlay;
   final Future<void> Function(String code)? onRecitationSelected;
+  final String? initialRecitationCode;
 
   const OnlineRecitersCard({
     super.key,
@@ -19,6 +20,7 @@ class OnlineRecitersCard extends StatefulWidget {
     required this.surahNumber,
     required this.onPlay,
     this.onRecitationSelected,
+    this.initialRecitationCode,
   });
 
   @override
@@ -39,12 +41,40 @@ class _OnlineRecitersCardState extends State<OnlineRecitersCard> {
   int _searchRequest = 0;
   int _reciterRequest = 0;
   int _playRequest = 0;
+  String? _restoredCode;
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreSavedSelection();
+  }
+
+  @override
+  void didUpdateWidget(covariant OnlineRecitersCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialRecitationCode != widget.initialRecitationCode) {
+      _restoreSavedSelection();
+    }
+  }
+
+  Future<void> _restoreSavedSelection() async {
+    final saved = widget.initialRecitationCode?.trim();
+    if (saved == null || saved.isEmpty || saved == _restoredCode) return;
+    _restoredCode = saved;
+    final parts = saved.split('/');
+    if (parts.length < 2 || parts.first.isEmpty) return;
+    await chooseReciter(
+      <String, dynamic>{'code': parts.first, 'name': tr('القارئ المحفوظ', 'Saved reciter')},
+      preferredRecitationCode: saved,
+    );
+  }
 
   String tr(String ar, String en) => widget.ar ? ar : en;
 
   @override
   void didUpdateWidget(covariant OnlineRecitersCard oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.surahNumber != widget.surahNumber) {
     if (oldWidget.surahNumber != widget.surahNumber) {
       _playRequest++;
       if (playing) setState(() => playing = false);
@@ -141,7 +171,7 @@ class _OnlineRecitersCardState extends State<OnlineRecitersCard> {
     }
   }
 
-  Future<void> chooseReciter(Map<String, dynamic> reciter) async {
+  Future<void> chooseReciter(Map<String, dynamic> reciter, {String? preferredRecitationCode}) async {
     final code = reciter['code'] as String;
     final requestId = ++_reciterRequest;
     _playRequest++;
@@ -165,8 +195,11 @@ class _OnlineRecitersCardState extends State<OnlineRecitersCard> {
           .where((e) => e['code'] is String)
           .toList();
       if (!mounted || requestId != _reciterRequest) return;
-      final firstCode =
-          results.isNotEmpty ? results.first['code'] as String : null;
+      final preferredExists = preferredRecitationCode != null &&
+          results.any((item) => item['code'] == preferredRecitationCode);
+      final firstCode = preferredExists
+          ? preferredRecitationCode
+          : (results.isNotEmpty ? results.first['code'] as String : null);
       setState(() {
         recitations = results;
         selectedRecitation = firstCode;
