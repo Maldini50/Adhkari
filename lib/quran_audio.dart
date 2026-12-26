@@ -394,6 +394,10 @@ class AudioCatalog {
 }
 
 class QuranAudioPlayer {
+  static QuranAudioPlayer? _shared;
+  static QuranAudioPlayer shared(LocalStore store) =>
+      _shared ??= QuranAudioPlayer(store);
+
   final LocalStore store;
   final player = AudioPlayer();
   bool looping = false;
@@ -846,7 +850,7 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
       msg(tr('تعذر حفظ المفضلة على الجهاز.', 'Could not save favorites on this device.'));
     }
   }
-  late final QuranAudioPlayer audio = QuranAudioPlayer(widget.store);
+  late final QuranAudioPlayer audio = QuranAudioPlayer.shared(widget.store);
   final search = TextEditingController();
   String filter = '';
   int selectedSurah = 1;
@@ -952,7 +956,8 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
   void dispose() {
     _positionSubscription?.cancel();
     search.dispose();
-    audio.dispose();
+    // Keep the shared player alive when the Quran screen is closed; the
+    // foreground media service owns playback while the UI is not visible.
     super.dispose();
   }
   void msg(String s) {
