@@ -542,6 +542,54 @@ class QuranAudioPlayer {
     }
   }
 
+  /// Queue every available full-surah recording in playlist order.
+  /// Missing chapters are skipped, but an entirely empty queue is rejected.
+  Future<bool> playPlaylist(Reciter reciter, QuranPlaylist playlist, QuranCorpus corpus) async {
+    try {
+      final catalog = AudioCatalog(store);
+      await catalog.load();
+      final sources = <AudioSource>[];
+      for (final surah in playlist.surahs) {
+        if (surah < 1 || surah > corpus.surahs.length) continue;
+        final localFull = await catalog.localSurah(reciter, surah);
+        if (localFull != null) {
+          sources.add(AudioSource.file(localFull));
+          continue;
+        }
+        final fullUrl = reciter.surahUrls['$surah'];
+        if (fullUrl != null) {
+          final uri = Uri.tryParse(fullUrl);
+          if (uri != null && uri.scheme == 'https' && uri.host.isNotEmpty) {
+            sources.add(AudioSource.uri(uri));
+            continue;
+          }
+        }
+        final chapter = corpus.surahs[surah - 1];
+        for (int verse = 1; verse <= chapter.count; verse++) {
+          final key = '$surah:$verse';
+          final localVerse = await catalog.local(reciter, key);
+          if (localVerse != null) {
+            sources.add(AudioSource.file(localVerse));
+            continue;
+          }
+          final verseUrl = reciter.urls[key];
+          final uri = verseUrl == null ? null : Uri.tryParse(verseUrl);
+          if (uri != null && uri.scheme == 'https' && uri.host.isNotEmpty) {
+            sources.add(AudioSource.uri(uri));
+          }
+        }
+      }
+      if (sources.isEmpty) return false;
+      await player.setAudioSources(sources);
+      await player.setLoopMode(LoopMode.off);
+      looping = false;
+      unawaited(player.play().catchError((Object _) {}));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> playRemote(String url) async {
     final uri = Uri.tryParse(url);
     if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
@@ -1128,14 +1176,27 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
                         ListTile(
                           dense: true,
                           contentPadding: EdgeInsets.zero,
-                          leading: const Icon(Icons.queue_music),
+                          leading: IconButton(
+                            tooltip: tr('تشغيل القائمة', 'Play playlist'),
+                            onPressed: cat.current == null ? null : () async {
+                              _bookmarkEnabled = false;
+                              final ok = await audio.playPlaylist(cat.current!, playlist, widget.corpus);
+                              if (!ok) msg(tr('لا توجد تسجيلات متاحة في هذه القائمة لهذا القارئ.', 'No available recordings in this playlist for this reciter.'));
+                            },
+                            icon: const Icon(Icons.play_circle_outline),
+                          ),
                           title: Text(playlist.name),
                           subtitle: Text(tr('السور: ', 'Surahs: ') + playlist.surahs.join('، ')),
                           onTap: () => _addSelectedToPlaylist(playlist),
-                          trailing: IconButton(
-                            tooltip: tr('حذف القائمة', 'Delete playlist'),
-                            onPressed: () => _deletePlaylist(playlist),
-                            icon: const Icon(Icons.delete_outline),
+                          trailing: Wrap(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                tooltip: tr('حذف القائمة', 'Delete playlist'),
+                                onPressed: () => _deletePlaylist(playlist),
+                                icon: const Icon(Icons.delete_outline),
+                              ),
+                            ],
                           ),
                         ),
                     ],
