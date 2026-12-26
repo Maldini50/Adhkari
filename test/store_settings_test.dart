@@ -38,7 +38,7 @@ void main() {
       expect(restored.suhurAlert, isTrue);
       expect(restored.salawatReminderEnabled, isTrue);
       expect(restored.salawatPhraseIndex, 2);
-      expect(restored.salawatRepeatMinutes, 30);
+      expect(restored.salawatRepeatMinutes, 1440);
       expect(restored.salawatIntervalMinutes, 5);
       expect(restored.salawatSessionEndMillis, 1798300000000);
     });
@@ -128,7 +128,7 @@ void main() {
       expect(settings.salawatReminderEnabled, isFalse);
       expect(settings.salawatReminderMinute, 12 * 60);
       expect(settings.salawatPhraseIndex, 0);
-      expect(settings.salawatRepeatMinutes, 0);
+      expect(settings.salawatRepeatMinutes, 1440);
       expect(settings.azkarReminders, {'morning': 360});
       expect(settings.offsets[Salat.fajr], 30);
       expect(settings.alerts[Salat.fajr], isFalse);
