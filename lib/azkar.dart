@@ -307,8 +307,13 @@ class _AzkarScreenState extends State<AzkarScreen> {
           if (entries.isEmpty)
             Padding(
               padding: const EdgeInsets.all(20),
-              child: Text(tr('لا توجد أذكار في هذا العرض. أضف ذكرًا للمفضلة أو أوقف التصفية.',
-                  'No adhkar in this view. Favorite an entry or turn off the filter.')),
+              child: Text(
+                searchQuery.trim().isNotEmpty
+                    ? tr('لا توجد نتائج مطابقة لبحثك.', 'No matching results found.')
+                    : onlyFavorites
+                        ? tr('لا توجد أذكار مفضلة في هذه المجموعة.', 'No favorite adhkar in this group.')
+                        : tr('لا توجد أذكار في هذه المجموعة.', 'No adhkar in this group.'),
+              ),
             ),
           if (g == 'after')
             Padding(
