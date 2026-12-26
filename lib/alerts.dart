@@ -308,13 +308,13 @@ class Alerts {
       final phrases = s.language == 'ar' ? salawatPhrasesAr : salawatPhrasesEn;
       final phraseIndex = s.salawatPhraseIndex.clamp(0, phrases.length - 1);
       await plugin.periodicallyShowWithDuration(
-        id: 5000,
-        title: s.language == 'ar'
+        5000,
+        s.language == 'ar'
             ? 'صلِّ على محمد ﷺ'
             : 'Send blessings upon Muhammad ﷺ',
-        body: phrases[phraseIndex],
-        repeatDurationInterval: Duration(minutes: interval),
-        notificationDetails: const NotificationDetails(
+        phrases[phraseIndex],
+        Duration(minutes: interval),
+        const NotificationDetails(
           android: AndroidNotificationDetails(
             'salawat',
             'Salawat reminders',
