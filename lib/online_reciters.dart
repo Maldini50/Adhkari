@@ -192,7 +192,6 @@ class _OnlineRecitersCardState extends State<OnlineRecitersCard> {
     final code = selectedRecitation;
     if (code == null || playing) return;
     final requestId = ++_playRequest;
-    final surahNumber = widget.surahNumber;
     setState(() {
       playing = true;
       error = null;
