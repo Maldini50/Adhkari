@@ -75,4 +75,25 @@ void main() {
     expect(morning.at.timeZoneOffset, const Duration(hours: 1));
   });
 
+  test('after-prayer adhkar are five minutes after each prayer', () {
+    final settings = Settings()..azkarReminders = {'after': 0};
+    final now =
+        tz.TZDateTime(tz.getLocation('Africa/Cairo'), 2026, 12, 26, 0);
+    final events = buildAlertEvents(settings, now);
+    final afterPrayer =
+        events.where((event) => event.title == 'أذكار بعد الصلاة').toList();
+    expect(afterPrayer, hasLength(5));
+    final prayerTimes = PrayerEngine().calculate(
+        DateTime(2026, 12, 26),
+        settings.city,
+        settings.method,
+        settings.madhab,
+        settings.offsets);
+    for (final event in afterPrayer) {
+      final matching = prayerTimes.values
+          .where((time) => event.at.difference(time) == const Duration(minutes: 5));
+      expect(matching, hasLength(1));
+    }
+  });
+
 }
