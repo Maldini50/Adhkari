@@ -62,6 +62,24 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter for integration test
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.4'
+          cache: true
+
+      - name: Install integration-test dependencies
+        run: flutter pub get
+
       - name: Download release APK
         uses: actions/download-artifact@v4
         with:
@@ -122,7 +140,12 @@ jobs:
             test "$AUDIO_BYTES" -ge 1024
             echo "MP3Quran audio stream returned $AUDIO_BYTES bytes from the trusted CDN."
 
-            if adb logcat -d -t 3000 | grep -E 'FATAL EXCEPTION|Process: com.adhkari.adhkari, PID'; then
+            # Exercise the real Flutter UI and just_audio player on Android.
+            flutter drive \
+              --driver=test_driver/integration_test.dart \
+              --target=integration_test/quran_audio_test.dart
+
+            if adb logcat -d -t 5000 | grep -E 'FATAL EXCEPTION|Process: com.adhkari.adhkari, PID'; then
               echo "App crashed during emulator launch"
               exit 1
             fi
