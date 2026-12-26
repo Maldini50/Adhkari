@@ -495,6 +495,7 @@ class QuranAudioPlayer {
   bool _retryingPlayback = false;
   Duration _lastKnownPosition = Duration.zero;
   int _lastKnownPlaylistIndex = 0;
+  int _lastKnownSingleSourceIndex = 0;
   List<int> _playlistSourceSurahs = const [];
   int? _lastKnownPlaylistSurah;
   int _lastKnownPlaylistSurahOffset = 0;
@@ -522,6 +523,9 @@ class QuranAudioPlayer {
     _playlistIndexSubscription = player.currentIndexStream.listen((index) {
       if (index == null || index < 0) return;
       _lastKnownPlaylistIndex = index;
+      if (_resumeReciterId != null && _resumePlaylistId == null) {
+        _lastKnownSingleSourceIndex = index;
+      }
       if (index >= _playlistSourceSurahs.length) return;
       final surah = _playlistSourceSurahs[index];
       _lastKnownPlaylistSurah = surah;
@@ -593,6 +597,7 @@ class QuranAudioPlayer {
             reciterId: reciterId,
             surah: surah,
             positionMilliseconds: position.inMilliseconds,
+            sourceIndex: _lastKnownSingleSourceIndex,
           )
         : null;
     final playlistPoint = playlistId != null &&
@@ -737,8 +742,10 @@ class QuranAudioPlayer {
     int surah,
     int verseCount, {
     Duration initialPosition = Duration.zero,
+    int initialSourceIndex = 0,
   }) async {
     _lastKnownPosition = initialPosition;
+    _lastKnownSingleSourceIndex = initialSourceIndex < 0 ? 0 : initialSourceIndex;
     _clearPlaylistResumeContext();
     try {
       await store.writeSection('quranPlaylistResume', '{}');
@@ -748,6 +755,7 @@ class QuranAudioPlayer {
           surah,
           verseCount,
           initialPosition: _lastKnownPosition,
+          initialSourceIndex: _lastKnownSingleSourceIndex,
         );
     try {
       final catalog = AudioCatalog(store);
@@ -834,8 +842,12 @@ class QuranAudioPlayer {
         _clearPlaylistResumeContext();
         return false;
       }
+      final safeSourceIndex =
+          _lastKnownSingleSourceIndex.clamp(0, sources.length - 1).toInt();
+      _lastKnownSingleSourceIndex = safeSourceIndex;
       await player.setAudioSources(
         sources,
+        initialIndex: safeSourceIndex,
         initialPosition: initialPosition,
       );
       await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
@@ -1124,6 +1136,7 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
         initialPosition: Duration(
           milliseconds: point.positionMilliseconds,
         ),
+        initialSourceIndex: point.sourceIndex,
       );
       if (!ok) {
         msg(tr('تعذر استكمال التلاوة. تحقق من الملفات أو الإنترنت.', 'Could not resume. Check audio files or your connection.'));
