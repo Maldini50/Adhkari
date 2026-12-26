@@ -455,7 +455,11 @@ Uri? mp3QuranAudioUri(Map files) {
     final uri = Uri.tryParse(value.trim());
     if (uri == null ||
         uri.scheme != 'https' ||
-        uri.host != 'cdn.mp3quran.net') {
+        uri.host != 'cdn.mp3quran.net' ||
+        (uri.hasPort && uri.port != 443) ||
+        uri.userInfo.isNotEmpty ||
+        uri.hasFragment ||
+        uri.path.isEmpty) {
       return null;
     }
     return uri;
