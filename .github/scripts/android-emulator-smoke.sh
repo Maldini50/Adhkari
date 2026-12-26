@@ -38,11 +38,30 @@ if [[ "$package_ready" -ne 1 ]]; then
   exit 1
 fi
 
-echo "Android boot and Package Manager are ready; starting the Quran playback integration test."
+# First install and launch the actual release artifact. flutter drive below
+# separately builds the instrumented app used for the Quran playback test.
+release_apk="build-output/app-release.apk"
+if [[ ! -f "$release_apk" ]]; then
+  echo "Release APK artifact was not found at $release_apk."
+  find build-output -maxdepth 2 -type f -print || true
+  exit 1
+fi
+
+echo "Installing the release APK on the Android 11 emulator."
+adb install -r "$release_apk"
+adb shell monkey -p com.adhkari.adhkari 1
+sleep 15
+if ! adb shell pidof com.adhkari.adhkari >/dev/null 2>&1; then
+  echo "The release app process did not remain alive after launch."
+  adb logcat -d -t 5000 | tail -n 250 || true
+  exit 1
+fi
+
+echo "Release APK launch passed; starting the Quran playback integration test."
 flutter drive --driver=test_driver/integration_test.dart --target=integration_test/quran_audio_test.dart
 
 # The emulator starts with a clean log buffer; don't clear kernel buffers.
 if adb logcat -d -t 5000 | grep -E 'FATAL EXCEPTION|Process: com\.adhkari\.adhkari, PID'; then
-  echo "App crashed during emulator launch or Quran playback."
+  echo "App crashed during release launch or Quran playback."
   exit 1
 fi
