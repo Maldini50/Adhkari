@@ -56,6 +56,8 @@ class Settings {
       };
   void load(Map<String, dynamic> j) {
     cityIndex = (j['city'] as int? ?? 0).clamp(0, cities.length - 1);
+    // Clear a previously selected custom city when the restored settings use a built-in city.
+    customCity = null;
     final c = j['custom'];
     if (c != null) {
       customCity = City(
