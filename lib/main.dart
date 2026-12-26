@@ -1741,6 +1741,108 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
                     ),
                   ),
                   sectionTitle('الأذان والتنبيهات', 'Adhan and notifications'),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(children: [
+                            Icon(Icons.volunteer_activism_rounded,
+                                color: Theme.of(ctx).colorScheme.primary, size: 30),
+                            const SizedBox(width: 12),
+                            Expanded(child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(tr('الصلاة على النبي ﷺ', 'Salawat reminder'),
+                                    style: Theme.of(ctx).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                                Text(tr('تذكير يومي في الوقت الذي تختاره', 'A daily reminder at your chosen time')),
+                              ],
+                            )),
+                            Switch(
+                              value: s.salawatReminderEnabled,
+                              onChanged: (value) async {
+                                if (value) {
+                                  final allowed = await widget.alerts.permission();
+                                  if (!allowed) {
+                                    message(tr('اسمح بإشعارات التطبيق من إعدادات الجهاز أولًا', 'Allow app notifications in device settings first'));
+                                    return;
+                                  }
+                                  final exact = await widget.alerts.exactPermission();
+                                  if (!exact) {
+                                    message(tr('قد يصل التذكير متأخرًا دون صلاحية المنبه الدقيق', 'The reminder may be delayed without exact-alarm permission'));
+                                  }
+                                }
+                                s.salawatReminderEnabled = value;
+                                await changed();
+                              },
+                            ),
+                          ]),
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(Icons.schedule_rounded),
+                            title: Text(tr('وقت التذكير اليومي', 'Daily reminder time')),
+                            subtitle: Text(
+                              '\${(s.salawatReminderMinute ~/ 60).toString().padLeft(2, '0')}:\${(s.salawatReminderMinute % 60).toString().padLeft(2, '0')}',
+                            ),
+                            trailing: const Icon(Icons.edit_rounded),
+                            onTap: () async {
+                              final picked = await showTimePicker(
+                                context: ctx,
+                                initialTime: TimeOfDay(
+                                  hour: s.salawatReminderMinute ~/ 60,
+                                  minute: s.salawatReminderMinute % 60,
+                                ),
+                              );
+                              if (picked == null) return;
+                              s.salawatReminderMinute = picked.hour * 60 + picked.minute;
+                              await changed();
+                            },
+                          ),
+                          Text(tr('صيغة التذكير', 'Reminder wording'),
+                              style: Theme.of(ctx).textTheme.labelLarge),
+                          const SizedBox(height: 8),
+                          DropdownButtonFormField<int>(
+                            value: s.salawatPhraseIndex.clamp(0, salawatPhrasesAr.length - 1),
+                            isExpanded: true,
+                            decoration: const InputDecoration(border: OutlineInputBorder()),
+                            items: [
+                              for (var i = 0; i < salawatPhrasesAr.length; i++)
+                                DropdownMenuItem(
+                                  value: i,
+                                  child: Text(ar ? salawatPhrasesAr[i] : salawatPhrasesEn[i],
+                                      maxLines: 2, overflow: TextOverflow.ellipsis),
+                                ),
+                            ],
+                            onChanged: (value) async {
+                              if (value == null) return;
+                              s.salawatPhraseIndex = value;
+                              await changed();
+                            },
+                          ),
+                          const SizedBox(height: 10),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Theme.of(ctx).colorScheme.surfaceContainerHighest,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Text(
+                              ar ? salawatPhrasesAr[s.salawatPhraseIndex.clamp(0, salawatPhrasesAr.length - 1)] : salawatPhrasesEn[s.salawatPhraseIndex.clamp(0, salawatPhrasesEn.length - 1)],
+                              textAlign: TextAlign.center,
+                              style: Theme.of(ctx).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            tr('يظهر كتذكير إشعار يومي ويتبع التوقيت المحلي. لا ينطق بصوت بشري تلقائيًا.', 'Appears as a daily notification using local time. It does not speak aloud automatically.'),
+                            style: Theme.of(ctx).textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                   ListTile(
                     leading: const Icon(Icons.library_music_outlined),
                     title:
