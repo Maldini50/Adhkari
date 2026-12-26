@@ -497,7 +497,9 @@ class QuranAudioPlayer {
   int _lastKnownPlaylistIndex = 0;
   List<int> _playlistSourceSurahs = const [];
   int? _lastKnownPlaylistSurah;
-  int _lastKnownPlaylistSurahOffset = 0;\n  String? _resumePlaylistId;\n  String? _resumePlaylistReciterId;
+  int _lastKnownPlaylistSurahOffset = 0;
+  String? _resumePlaylistId;
+  String? _resumePlaylistReciterId;
   late final StreamSubscription<Duration> _resumePositionSubscription;
   late final StreamSubscription<bool> _resumePlayingSubscription;
   late final StreamSubscription<int?> _playlistIndexSubscription;
