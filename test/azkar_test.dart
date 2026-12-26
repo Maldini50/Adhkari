@@ -133,6 +133,9 @@ void main() {
     await tester.pump();
     expect(find.text(first.title), findsWidgets);
     expect(find.text(second.title), findsNothing);
+    await tester.enterText(find.byKey(const ValueKey('azkar-search')), 'zz-no-match-zz');
+    await tester.pump();
+    expect(find.text('No matching results found.'), findsOneWidget);
   });
 
 }
