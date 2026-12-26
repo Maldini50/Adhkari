@@ -20,9 +20,10 @@ void main() {
         ..suhurMinutes = 50
         ..suhurAlert = true
         ..salawatReminderEnabled = true
-        ..salawatReminderMinute = 8 * 60 + 30
         ..salawatPhraseIndex = 2
-        ..salawatRepeatMinutes = 30;
+        ..salawatRepeatMinutes = 30
+        ..salawatIntervalMinutes = 5
+        ..salawatSessionEndMillis = 1798300000000;
 
       final restored = Settings()..load(original.toJson());
 
@@ -36,9 +37,10 @@ void main() {
       expect(restored.suhurMinutes, 50);
       expect(restored.suhurAlert, isTrue);
       expect(restored.salawatReminderEnabled, isTrue);
-      expect(restored.salawatReminderMinute, 8 * 60 + 30);
       expect(restored.salawatPhraseIndex, 2);
       expect(restored.salawatRepeatMinutes, 30);
+      expect(restored.salawatIntervalMinutes, 5);
+      expect(restored.salawatSessionEndMillis, 1798300000000);
     });
 
     test('restores a valid custom city and its time zone', () {
