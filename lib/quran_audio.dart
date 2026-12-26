@@ -483,8 +483,10 @@ class QuranAudioPlayer {
   Future<bool> Function()? _retryPlayback;
   bool _retryingPlayback = false;
   Duration _lastKnownPosition = Duration.zero;
+  int _lastKnownPlaylistIndex = 0;
   late final StreamSubscription<Duration> _resumePositionSubscription;
   late final StreamSubscription<bool> _resumePlayingSubscription;
+  late final StreamSubscription<int?> _playlistIndexSubscription;
 
   QuranAudioPlayer(this.store) {
     // Keep resume tracking with the shared player, not the page. Audio keeps
@@ -500,6 +502,9 @@ class QuranAudioPlayer {
     });
     _resumePlayingSubscription = player.playingStream.listen((playing) {
       if (!playing) unawaited(_persistResumePoint());
+    });
+    _playlistIndexSubscription = player.currentIndexStream.listen((index) {
+      if (index != null && index >= 0) _lastKnownPlaylistIndex = index;
     });
   }
 
@@ -776,9 +781,22 @@ class QuranAudioPlayer {
 
   /// Queue every available full-surah recording in playlist order.
   /// Missing chapters are skipped, but an entirely empty queue is rejected.
-  Future<bool> playPlaylist(Reciter reciter, QuranPlaylist playlist, QuranCorpus corpus) async {
-    _lastKnownPosition = Duration.zero;
-    _retryPlayback = () => playPlaylist(reciter, playlist, corpus);
+  Future<bool> playPlaylist(
+    Reciter reciter,
+    QuranPlaylist playlist,
+    QuranCorpus corpus, {
+    int initialIndex = 0,
+    Duration initialPosition = Duration.zero,
+  }) async {
+    _lastKnownPlaylistIndex = initialIndex;
+    _lastKnownPosition = initialPosition;
+    _retryPlayback = () => playPlaylist(
+          reciter,
+          playlist,
+          corpus,
+          initialIndex: _lastKnownPlaylistIndex,
+          initialPosition: _lastKnownPosition,
+        );
     try {
       // A multi-surah queue needs per-item tracking; don't overwrite a single
       // chapter bookmark with a position belonging to a different chapter.
@@ -823,7 +841,15 @@ class QuranAudioPlayer {
       }
       lastPlaylistIncompleteSurahs = List.unmodifiable(incomplete);
       if (sources.isEmpty) return false;
-      await player.setAudioSources(sources);
+      // The rebuilt queue may omit unavailable recordings, so keep the
+      // requested index within the actual source list before seeking.
+      final safeInitialIndex = initialIndex.clamp(0, sources.length - 1);
+      _lastKnownPlaylistIndex = safeInitialIndex;
+      await player.setAudioSources(
+        sources,
+        initialIndex: safeInitialIndex,
+        initialPosition: initialPosition,
+      );
       await player.setLoopMode(LoopMode.off);
       looping = false;
       _startPlayback();
@@ -873,6 +899,7 @@ class QuranAudioPlayer {
     unawaited(_persistResumePoint());
     _resumePositionSubscription.cancel();
     _resumePlayingSubscription.cancel();
+    _playlistIndexSubscription.cancel();
     player.dispose();
   }
 }
