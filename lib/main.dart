@@ -27,11 +27,20 @@ final GlobalKey<ScaffoldMessengerState> appMessengerKey =
     GlobalKey<ScaffoldMessengerState>();
 
 void reportAppError(Object error, StackTrace stack) {
-  debugPrint('Adhkari runtime error: $error\n$stack');
+  final details = error.toString().replaceAll(RegExp(r'\\s+'), ' ').trim();
+  debugPrint('Adhkari runtime error: $error\\n$stack');
+  // Show the actual exception in release builds too. A generic message hides
+  // plugin, database and navigation failures and makes device-only bugs hard
+  // to diagnose.
   appMessengerKey.currentState?.showSnackBar(
-    const SnackBar(
-      content: Text('حصل خطأ أثناء تنفيذ العملية. أعد المحاولة، وإذا استمر أرسل صورة الرسالة.'),
-      duration: Duration(seconds: 6),
+    SnackBar(
+      content: Text(
+        'تعذر تنفيذ العملية: ${details.isEmpty ? 'خطأ غير معروف' : details}',
+        maxLines: 5,
+        overflow: TextOverflow.ellipsis,
+        textDirection: TextDirection.rtl,
+      ),
+      duration: const Duration(seconds: 12),
     ),
   );
 }
