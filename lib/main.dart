@@ -1808,10 +1808,15 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
                             decoration: InputDecoration(
                               border: const OutlineInputBorder(),
                               prefixIcon: const Icon(Icons.repeat_rounded),
-                              helperText: tr(
-                                'إشعار كل 5 دقائق حتى المدة المحددة. اختر مرة واحدة لإشعار واحد فقط.',
-                                'One notification every 5 minutes through the selected duration. Choose Once for a single notification.',
-                              ),
+                              helperText: s.salawatRepeatMinutes == 0
+                                  ? tr(
+                                      'إشعار واحد في الموعد المحدد.',
+                                      'One notification at the selected time.',
+                                    )
+                                  : tr(
+                                      'كل 5 دقائق · ' + (((s.salawatRepeatMinutes ~/ 5) + 1).toString()) + ' إشعارات خلال ' + s.salawatRepeatMinutes.toString() + ' دقيقة.',
+                                      'Every 5 minutes · ' + (((s.salawatRepeatMinutes ~/ 5) + 1).toString()) + ' notifications over ' + s.salawatRepeatMinutes.toString() + ' minutes.',
+                                    ),
                             ),
                             items: [
                               DropdownMenuItem(value: 0, child: Text(tr('مرة واحدة فقط', 'Once only'))),
