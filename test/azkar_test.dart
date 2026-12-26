@@ -74,6 +74,32 @@ void main() {
     await expectLater(progress.set('', 1), throwsArgumentError);
   });
 
+  test('rapid adhkar updates persist the latest counters and favorites', () async {
+    final store = MemoryAzkarStore();
+    final progress = AzkarProgress(store);
+    await Future.wait([
+      progress.set('morning-first', 1),
+      progress.set('morning-second', 2),
+      progress.set('evening-first', 3),
+    ]);
+    final restoredProgress = AzkarProgress(store);
+    await restoredProgress.load();
+    expect(restoredProgress.value('morning-first'), 1);
+    expect(restoredProgress.value('morning-second'), 2);
+    expect(restoredProgress.value('evening-first'), 3);
+
+    final items = await loadAzkar();
+    final favorites = AzkarFavorites(store);
+    await Future.wait([
+      favorites.toggle(items[0]),
+      favorites.toggle(items[1]),
+    ]);
+    final restoredFavorites = AzkarFavorites(store);
+    await restoredFavorites.load();
+    expect(restoredFavorites.contains(items[0]), isTrue);
+    expect(restoredFavorites.contains(items[1]), isTrue);
+  });
+
   test('daily and rolling seven-day totals count saved repetitions', () async {
     final store = MemoryAzkarStore();
     final progress = AzkarProgress(store);
