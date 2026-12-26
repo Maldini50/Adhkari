@@ -299,7 +299,13 @@ void main() {
     await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
     expect(attempts, 2);
+    // A successful retry returns to the category overview; open the morning
+    // section to verify that its entries are now available.
     expect(find.text('Morning adhkar'), findsWidgets);
+    await tester.tap(find.text('Morning adhkar').first);
+    await tester.pumpAndSettle();
+    final firstMorning = items.firstWhere((item) => item.group == 'morning');
+    expect(find.text(firstMorning.title), findsWidgets);
   });
 
   test('settings discard unsupported or invalid adhkar reminder values', () {
