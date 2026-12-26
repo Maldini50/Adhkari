@@ -196,7 +196,10 @@ class _QuranReaderState extends State<QuranReader> {
   late int page = widget.initialPage.clamp(1, 604);
   late bool verses = widget.verses;
   late final PageController pages = PageController(initialPage: page - 1);
-  late final audio = QuranAudioPlayer(widget.state.store);
+  // Share the app-wide player with the recitation library. A reader route
+  // is temporary UI: popping it must not dispose the audio session or stop
+  // background playback managed by just_audio_background.
+  late final audio = QuranAudioPlayer.shared(widget.state.store);
   final targetVerse = GlobalKey();
   String tr(String a, String e) => widget.ar ? a : e;
   @override
@@ -217,9 +220,7 @@ class _QuranReaderState extends State<QuranReader> {
   @override
   void dispose() {
     pages.dispose();
-
-    audio.dispose();
-    super.dispose();
+    // The shared audio player outlives this reader route.
   }
 
   void changePage(int p) {
