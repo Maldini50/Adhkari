@@ -38,14 +38,14 @@ void main() {
     final settings = Settings()
       ..salawatReminderEnabled = true
       ..salawatIntervalMinutes = 5
-      ..salawatRepeatMinutes = 30
+      ..salawatRepeatMinutes = 1440
       ..salawatSessionEndMillis =
           now.add(const Duration(minutes: 30)).millisecondsSinceEpoch;
     final events = buildAlertEvents(settings, now)
         .where((event) => event.salawat)
         .toList();
 
-    expect(events, hasLength(6));
+    expect(events, hasLength(288));
     for (var i = 0; i < events.length; i++) {
       expect(events[i].id, 5000 + i);
       expect(events[i].at.difference(now),
@@ -60,16 +60,17 @@ void main() {
     final settings = Settings()
       ..salawatReminderEnabled = true
       ..salawatIntervalMinutes = 2
-      ..salawatRepeatMinutes = 10
+      ..salawatRepeatMinutes = 1440
       ..salawatSessionEndMillis =
-          tz.TZDateTime(location, 2026, 12, 26, 8, 10)
+          tz.TZDateTime(location, 2026, 12, 27, 8)
               .millisecondsSinceEpoch;
     final events = buildAlertEvents(settings, now)
         .where((event) => event.salawat)
         .toList();
 
-    expect(events, hasLength(1));
-    expect(events.single.at.minute, 9);
+    expect(events, hasLength(288));
+    expect(events.first.at.minute, 12);
+    expect(events.last.at.difference(now), const Duration(hours: 24));
   });
 
   test('expired salawat session schedules no notifications', () {
