@@ -95,11 +95,47 @@ jobs:
           script: |
             set -eu
             adb wait-for-device
-            adb shell getprop sys.boot_completed | grep -q 1
+
+            # The emulator runner can expose an ADB device before Android's
+            # system services (including Package Manager) have finished booting.
+            # Poll boot_completed instead of failing on the first early read.
+            booted=0
+            for attempt in $(seq 1 180); do
+              if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then
+                booted=1
+                break
+              fi
+              echo "Waiting for Android boot completion ($attempt/180)..."
+              sleep 5
+            done
+            if [ "$booted" -ne 1 ]; then
+              echo "Android emulator did not finish booting within 15 minutes."
+              adb devices -l || true
+              adb shell getprop || true
+              exit 1
+            fi
+
+            # Wait for Package Manager as well; boot_completed alone can race
+            # service registration on some hosted emulator images.
+            package_ready=0
+            for attempt in $(seq 1 60); do
+              if adb shell pm list packages >/dev/null 2>&1; then
+                package_ready=1
+                break
+              fi
+              echo "Waiting for Android Package Manager ($attempt/60)..."
+              sleep 2
+            done
+            if [ "$package_ready" -ne 1 ]; then
+              echo "Android Package Manager did not become available."
+              adb shell getprop sys.boot_completed || true
+              exit 1
+            fi
+
             # A fresh emulator has a clean session log; clearing all buffers can fail
             # on hosted Android images because the kernel buffer is not writable.
 
-            echo "Emulator boot completed; starting the in-app Quran playback integration test."
+            echo "Android boot and Package Manager are ready; starting the Quran playback integration test."
 
             flutter drive --driver=test_driver/integration_test.dart --target=integration_test/quran_audio_test.dart
 
