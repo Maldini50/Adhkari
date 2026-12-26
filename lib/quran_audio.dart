@@ -662,14 +662,14 @@ class QuranAudioPlayer {
       }
 
       final fullSurahUrl = reciter.surahUrls['$surah'];
-      if (fullSurahUrl != null) {
-        final uri = Uri.tryParse(fullSurahUrl);
-        if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
-          return false;
-        }
+      final fullSurahUri =
+          fullSurahUrl == null ? null : Uri.tryParse(fullSurahUrl);
+      if (fullSurahUri != null &&
+          fullSurahUri.scheme == 'https' &&
+          fullSurahUri.host.isNotEmpty) {
         await player.setAudioSource(
           AudioSource.uri(
-            uri,
+            fullSurahUri,
             tag: MediaItem(
               id: 'surah-$surah',
               album: 'القرآن الكريم',
@@ -683,6 +683,8 @@ class QuranAudioPlayer {
         _startPlayback();
         return true;
       }
+      // A malformed full-surah URL should not block valid per-ayah sources
+      // or locally downloaded verse files in the same reciter catalog.
 
       final sources = <AudioSource>[];
       for (int verse = 1; verse <= verseCount; verse++) {
