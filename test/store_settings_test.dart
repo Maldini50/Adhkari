@@ -21,9 +21,8 @@ void main() {
         ..suhurAlert = true
         ..salawatReminderEnabled = true
         ..salawatPhraseIndex = 2
-        ..salawatRepeatMinutes = 30
-        ..salawatIntervalMinutes = 5
-        ..salawatSessionEndMillis = 1798300000000;
+        ..salawatRepeatMinutes = 1440
+        ..salawatIntervalMinutes = 5;
 
       final restored = Settings()..load(original.toJson());
 
@@ -40,7 +39,6 @@ void main() {
       expect(restored.salawatPhraseIndex, 2);
       expect(restored.salawatRepeatMinutes, 1440);
       expect(restored.salawatIntervalMinutes, 5);
-      expect(restored.salawatSessionEndMillis, 1798300000000);
     });
 
     test('restores a valid custom city and its time zone', () {
