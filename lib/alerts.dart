@@ -71,7 +71,7 @@ List<AlertEvent> buildAlertEvents(Settings s, tz.TZDateTime now) {
               voice: k == 0 ? s.selectedVoices[p] : null));
         }
       }
-      if (s.azkarReminders.containsKey('after')) {
+      if (s.azkarReminders['after'] == 0) {
         final at = times[p]!.add(const Duration(minutes: 5));
         if (at.isAfter(now)) {
           events.add(AlertEvent(2100 + d * 5 + p.index, at,
