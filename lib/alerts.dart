@@ -71,7 +71,10 @@ List<AlertEvent> buildAlertEvents(Settings s, tz.TZDateTime now) {
   ];
 
   for (int d = 0; d < 6; d++) {
-    final day = DateTime(now.year, now.month, now.day + d);
+    // Advance calendar days in the selected city's timezone, not the
+    // device timezone. This keeps prayer dates correct when the user selected
+    // a city in another timezone or crosses a DST boundary.
+    final day = tz.TZDateTime(location, now.year, now.month, now.day + d);
     final times =
         PrayerEngine().calculate(day, s.city, s.method, s.madhab, s.offsets);
     if (s.suhurAlert &&
