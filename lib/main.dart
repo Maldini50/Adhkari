@@ -395,10 +395,27 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
         Container(
           padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
+            color: const Color(0xff102f29),
+            image: DecorationImage(
+              image: NetworkImage(
+                next.index.isEven
+                    ? 'https://commons.wikimedia.org/wiki/Special:FilePath/Muhamed_Ali_Mosque.jpg?width=1280'
+                    : 'https://commons.wikimedia.org/wiki/Special:FilePath/Muhamedali.jpg?width=1280',
+              ),
+              fit: BoxFit.cover,
+              colorFilter: ColorFilter.mode(
+                const Color(0xff09251f).withValues(alpha: .76),
+                BlendMode.darken,
+              ),
+              onError: (_, __) {},
+            ),
+            gradient: LinearGradient(
               begin: Alignment.topRight,
               end: Alignment.bottomLeft,
-              colors: [Color(0xff205448), Color(0xff102f29)],
+              colors: [
+                const Color(0xff17483d).withValues(alpha: .62),
+                const Color(0xff071d18).withValues(alpha: .94),
+              ],
             ),
             borderRadius: BorderRadius.circular(28),
             border: Border.all(color: gold.withValues(alpha: .65)),
@@ -695,37 +712,111 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
     );
   }
 
-  Widget more() => ListView(
-        children: [
-          for (final tool in Tool.values)
-            ListTile(
-              leading: Icon((const [
-                Icons.touch_app_outlined,
-                Icons.calendar_month_outlined,
-                Icons.calculate_outlined,
-                Icons.location_on_outlined,
-                Icons.auto_stories_outlined,
-                Icons.format_list_numbered,
-                Icons.nights_stay_outlined,
-                Icons.checklist,
-              ])[tool.index]),
-              title: Text(toolTitle(tool, ar)),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => navKey.currentState!.push(MaterialPageRoute(
-                builder: (_) => ToolsPage(
-                    tool: tool,
-                    ar: ar,
-                    settings: s,
-                    store: widget.store,
-                    alerts: widget.alerts,
-                    onSettingsChanged: save),
-              )),
-            ),
-          ListTile(
-            leading: const Icon(Icons.settings),
-            title: Text(tr('الإعدادات', 'Settings')),
-            onTap: settingsPage,
+  Widget more() {
+    Widget heading(String title, String subtitle) => Padding(
+          padding: const EdgeInsets.fromLTRB(18, 22, 18, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: Theme.of(ui).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 3),
+              Text(subtitle, style: Theme.of(ui).textTheme.bodySmall?.copyWith(color: Theme.of(ui).colorScheme.onSurfaceVariant)),
+            ],
           ),
+        );
+    Widget group(List<Tool> tools) => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: 1.55,
+            children: [
+              for (final tool in tools)
+                Card(
+                  margin: EdgeInsets.zero,
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => navKey.currentState!.push(MaterialPageRoute(
+                      builder: (_) => ToolsPage(
+                        tool: tool,
+                        ar: ar,
+                        settings: s,
+                        store: widget.store,
+                        alerts: widget.alerts,
+                        onSettingsChanged: save,
+                      ),
+                    )),
+                    child: Padding(
+                      padding: const EdgeInsets.all(13),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Icon((const [
+                            Icons.touch_app_outlined,
+                            Icons.calendar_month_outlined,
+                            Icons.calculate_outlined,
+                            Icons.mosque_outlined,
+                            Icons.auto_stories_outlined,
+                            Icons.format_list_numbered,
+                            Icons.nights_stay_outlined,
+                            Icons.checklist,
+                          ])[tool.index], color: Theme.of(ui).colorScheme.primary, size: 25),
+                          Text(toolTitle(tool, ar), style: const TextStyle(fontWeight: FontWeight.w700)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 24),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          child: Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              gradient: const LinearGradient(
+                colors: [Color(0xff205448), Color(0xff102f29)],
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+              ),
+            ),
+            child: Row(children: [
+              const Icon(Icons.mosque_outlined, color: Color(0xffe2c98e), size: 38),
+              const SizedBox(width: 14),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(tr('كل عباداتك في مكان واحد', 'Your worship, organized'), style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 5),
+                Text(tr('أدوات يومية مرتبة لتسهيل الوصول', 'Daily tools, organized for quick access'), style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              ])),
+            ]),
+          ),
+        ),
+        heading(tr('العبادات اليومية', 'Daily worship'), tr('تابع صلاتك ووردك وذكرك', 'Track prayer, reading and remembrance')),
+        group([Tool.tracker, Tool.tasbih, Tool.ramadan, Tool.calendar]),
+        heading(tr('العلم والمعرفة', 'Knowledge'), tr('محتوى وأدوات للمراجعة والتدبر', 'Reference tools for learning and reflection')),
+        group([Tool.hadith, Tool.names]),
+        heading(tr('خدمات ومساعدة', 'Places and utilities'), tr('ابحث عن مسجد واحسب زكاتك', 'Find a mosque and estimate zakat')),
+        group([Tool.mosques, Tool.zakat]),
+        heading(tr('الصلاة والضبط', 'Prayer and settings'), tr('تحكم في المواقيت والتنبيهات والموقع', 'Manage times, alerts and location')),
+        Card(
+          margin: const EdgeInsets.symmetric(horizontal: 14),
+          child: Column(children: [
+            ListTile(leading: const Icon(Icons.explore_outlined), title: Text(tr('اتجاه القبلة', 'Qibla direction')), trailing: const Icon(Icons.chevron_right), onTap: () => setState(() => tab = 3)),
+            const Divider(height: 1),
+            ListTile(leading: const Icon(Icons.notifications_active_outlined), title: Text(tr('مواقيت الصلاة والتنبيهات', 'Prayer times and alerts')), trailing: const Icon(Icons.chevron_right), onTap: settingsPage),
+            const Divider(height: 1),
+            ListTile(leading: const Icon(Icons.settings_outlined), title: Text(tr('الإعدادات العامة', 'General settings')), trailing: const Icon(Icons.chevron_right), onTap: settingsPage),
+          ]),
+        ),
           ListTile(
             leading: const Icon(Icons.privacy_tip_outlined),
             title: Text(tr('الخصوصية والمصادر', 'Privacy and sources')),
@@ -753,6 +844,7 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
           ),
         ],
       );
+  }
   Future<void> cityPicker() async {
     await showModalBottomSheet<void>(
       context: ui,
