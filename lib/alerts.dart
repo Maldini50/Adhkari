@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:path_provider/path_provider.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'prayer.dart';
@@ -103,7 +104,45 @@ class Alerts {
   final plugin = FlutterLocalNotificationsPlugin();
   Future<void> _queue = Future.value();
   Future<void>? _initialization;
+  Future<String?>? _mosqueImage;
   Future<void> init() => _initialization ??= _initialize();
+
+  /// Cache one openly licensed mosque photograph for expanded Android prayer
+  /// notifications. If the network is unavailable, alerts remain text-only.
+  Future<String?> _loadMosqueImage() => _mosqueImage ??= _downloadMosqueImage();
+
+  Future<String?> _downloadMosqueImage() async {
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 8);
+    try {
+      final directory = await getApplicationSupportDirectory();
+      final file = File('${directory.path}/mosque-prayer-notification.jpg');
+      if (await file.exists() && await file.length() > 10000) {
+        return file.path;
+      }
+      final request = await client
+          .getUrl(Uri.parse(
+              'https://commons.wikimedia.org/wiki/Special:FilePath/Muhamed_Ali_Mosque.jpg?width=1280'))
+          .timeout(const Duration(seconds: 8));
+      request.headers.set(HttpHeaders.userAgentHeader, 'Adhkari/0.1 (mosque prayer notification)');
+      final response = await request.close().timeout(const Duration(seconds: 10));
+      if (response.statusCode != HttpStatus.ok) return null;
+      final bytes = await response.fold<List<int>>(<int>[], (buffer, chunk) {
+        if (buffer.length + chunk.length > 5 * 1024 * 1024) {
+          throw const FormatException('Mosque image is too large');
+        }
+        buffer.addAll(chunk);
+        return buffer;
+      }).timeout(const Duration(seconds: 12));
+      if (bytes.length < 10000) return null;
+      await file.writeAsBytes(bytes, flush: true);
+      return file.path;
+    } catch (_) {
+      return null;
+    } finally {
+      client.close(force: true);
+    }
+  }
 
   Future<void> _initialize() async {
     await plugin.initialize(const InitializationSettings(
@@ -149,6 +188,10 @@ class Alerts {
     final android = plugin.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>();
     final exact = await android?.canScheduleExactNotifications() ?? true;
+    final mosqueImage = Platform.isAndroid &&
+            events.any((event) => !event.azkar)
+        ? await _loadMosqueImage()
+        : null;
     await plugin.cancelAll();
     for (final e in events.take(Platform.isIOS ? 60 : events.length)) {
       final voice = e.voice;
@@ -172,7 +215,16 @@ class Alerts {
                   sound: voice == null
                       ? null
                       : UriAndroidNotificationSound(
-                          'content://com.adhkari.adhkari.adhan/$voice')),
+                          'content://com.adhkari.adhkari.adhan/$voice'),
+                  styleInformation: mosqueImage == null || e.azkar
+                      ? null
+                      : BigPictureStyleInformation(
+                          FilePathAndroidBitmap(mosqueImage),
+                          largeIcon: FilePathAndroidBitmap(mosqueImage),
+                          contentTitle: e.title,
+                          summaryText: e.body,
+                          hideExpandedLargeIcon: true,
+                        )),
               iOS: DarwinNotificationDetails(
                   sound: voice == null ? null : 'adhan_$voice.wav')),
           androidScheduleMode: exact
