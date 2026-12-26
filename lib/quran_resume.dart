@@ -10,6 +10,14 @@ class QuranResumePoint {
     required this.positionMilliseconds,
   });
 
+  /// Keeps a bookmark seek inside the current recording when its duration
+  /// differs from the duration of the file that was originally played.
+  int positionForDuration(int? durationMilliseconds) {
+    if (durationMilliseconds == null) return positionMilliseconds;
+    if (durationMilliseconds <= 0) return 0;
+    return positionMilliseconds.clamp(0, durationMilliseconds - 1);
+  }
+
   Map<String, dynamic> toJson() => {
         'version': 1,
         'reciterId': reciterId,
