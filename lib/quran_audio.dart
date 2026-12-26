@@ -1234,10 +1234,14 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
                           ),
                           title: Text(playlist.name),
                           subtitle: Text(tr('السور: ', 'Surahs: ') + playlist.surahs.join('، ')),
-                          onTap: () => _addSelectedToPlaylist(playlist),
-                          trailing: Wrap(
+                          trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
+                              IconButton(
+                                tooltip: tr('إضافة السورة المختارة', 'Add selected surah'),
+                                onPressed: () => _addSelectedToPlaylist(playlist),
+                                icon: const Icon(Icons.add_circle_outline),
+                              ),
                               IconButton(
                                 tooltip: tr('ترتيب السور', 'Reorder surahs'),
                                 onPressed: () => _reorderPlaylist(playlist),
