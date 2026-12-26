@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -160,6 +161,21 @@ class Alerts {
     return result;
   }
 
+  /// Read only an already downloaded image during notification scheduling.
+  /// Never make an imminent prayer alert wait for a network request.
+  Future<String?> _cachedMosqueImage() async {
+    try {
+      final directory = await getApplicationSupportDirectory();
+      final file = File('${directory.path}/mosque-prayer-notification.jpg');
+      if (await file.exists() && await file.length() > 10000) {
+        return file.path;
+      }
+    } catch (_) {
+      // The notification remains usable without its optional photograph.
+    }
+    return null;
+  }
+
   Future<String?> _downloadMosqueImage() async {
     final client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 8);
@@ -264,10 +280,12 @@ class Alerts {
     final android = plugin.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>();
     final exact = await android?.canScheduleExactNotifications() ?? true;
-    final mosqueImage = Platform.isAndroid &&
-            events.any((event) => !event.azkar)
-        ? await _loadMosqueImage()
-        : null;
+    final hasPrayerNotifications =
+        Platform.isAndroid && events.any((event) => !event.azkar && !event.salawat);
+    // Use a cached photograph only. A first-run download must never delay
+    // scheduling prayer times or adhkar on a slow/mobile connection.
+    final mosqueImage =
+        hasPrayerNotifications ? await _cachedMosqueImage() : null;
     for (final e in events.where((event) => !event.salawat).take(Platform.isIOS ? 60 : events.length)) {
       final voice = e.voice;
       await plugin.zonedSchedule(
@@ -314,6 +332,11 @@ class Alerts {
           androidScheduleMode: exact
               ? AndroidScheduleMode.exactAllowWhileIdle
               : AndroidScheduleMode.inexactAllowWhileIdle);
+    }
+    // Fetch the optional image in the background for a future refresh. Prayer
+    // notifications above have already been scheduled as text notifications.
+    if (hasPrayerNotifications && mosqueImage == null) {
+      unawaited(_loadMosqueImage());
     }
     if (s.salawatReminderEnabled) {
       final interval = salawatIntervalFor(s);
