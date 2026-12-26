@@ -19,15 +19,44 @@ class Reciter {
   final Map<String, String> urls, files, surahUrls, surahLicenses;
   Reciter(this.id, this.name, this.source, this.license, this.urls, this.files,
       [this.surahUrls = const {}, this.surahLicenses = const {}]);
-  factory Reciter.fromJson(Map<String, dynamic> j) => Reciter(
-      j['id'],
-      j['name'],
-      j['source'],
-      j['license'],
-      Map<String, String>.from(j['urls'] ?? {}),
-      Map<String, String>.from(j['files'] ?? {}),
-      Map<String, String>.from(j['surahUrls'] ?? {}),
-      Map<String, String>.from(j['surahLicenses'] ?? {}));
+  factory Reciter.fromJson(Map<String, dynamic> j) {
+    String requiredText(String key) {
+      final value = j[key];
+      if (value is! String || value.trim().isEmpty) {
+        throw FormatException('Invalid reciter field: $key');
+      }
+      return value.trim();
+    }
+
+    Map<String, String> stringMap(String key) {
+      final value = j[key];
+      if (value == null) return const {};
+      if (value is! Map) throw FormatException('Invalid reciter map: $key');
+      final result = <String, String>{};
+      for (final entry in value.entries) {
+        if (entry.key is! String ||
+            entry.value is! String ||
+            (entry.key as String).trim().isEmpty ||
+            (entry.value as String).trim().isEmpty) {
+          continue;
+        }
+        result[(entry.key as String).trim()] =
+            (entry.value as String).trim();
+      }
+      return result;
+    }
+
+    return Reciter(
+      requiredText('id'),
+      requiredText('name'),
+      requiredText('source'),
+      requiredText('license'),
+      stringMap('urls'),
+      stringMap('files'),
+      stringMap('surahUrls'),
+      stringMap('surahLicenses'),
+    );
+  }
   Map<String, dynamic> toJson() => {
         'id': id,
         'name': name,
@@ -53,14 +82,39 @@ class AudioCatalog {
       await save();
       return;
     }
-    final j = jsonDecode(raw) as Map<String, dynamic>;
-    active = j['active'];
-    reciters.addAll((j['reciters'] as List).map((v) => Reciter.fromJson(v)));
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic> || decoded['reciters'] is! List) {
+        throw const FormatException('Invalid recitation catalog');
+      }
+      final savedActive = decoded['active'];
+      active = savedActive is String ? savedActive : null;
+      for (final value in decoded['reciters'] as List) {
+        if (value is! Map) continue;
+        try {
+          final reciter =
+              Reciter.fromJson(Map<String, dynamic>.from(value));
+          if (!reciters.any((item) => item.id == reciter.id)) {
+            reciters.add(reciter);
+          }
+        } on FormatException {
+          // Ignore one damaged entry without losing the remaining catalog.
+        } on TypeError {
+          // Ignore entries with incompatible field types.
+        }
+      }
+    } catch (_) {
+      // Recover a damaged catalog with the built-in, known-safe entry.
+      reciters.clear();
+      active = null;
+    }
     if (!reciters.any((r) => r.id == '900001')) {
       reciters.insert(0, _starterReciter());
-      active ??= '900001';
-      await save();
     }
+    if (!reciters.any((r) => r.id == active)) {
+      active = '900001';
+    }
+    await save();
   }
 
   Reciter _starterReciter() => Reciter(
