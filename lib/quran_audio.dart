@@ -437,13 +437,9 @@ class QuranAudioPlayer {
   /// just_audio's play() future completes when playback ends or is paused.
   /// Awaiting it here would keep the UI action pending for the whole recitation.
   /// Source preparation remains awaited; playback itself is deliberately detached.
-  String? lastPlaybackError;
-
   void _startPlayback() {
-    lastPlaybackError = null;
-    unawaited(player.play().catchError((Object error) {
-      lastPlaybackError = error.toString();
-    }));
+    // Playback errors are surfaced by AudioPlayer.errorStream in the controls.
+    unawaited(player.play().catchError((Object _) {}));
   }
 
   Future<void> _persistResumePoint() async {
@@ -944,7 +940,22 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(tr('التحكم في التلاوة', 'Recitation controls'),
                 style: Theme.of(context).textTheme.titleMedium),
-            StreamBuilder<Duration?>(
+            StreamBuilder<PlayerException>(
+              stream: audio.player.errorStream,
+              builder: (context, snapshot) {
+                final error = snapshot.data;
+                if (error == null) return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    tr('تعذر تشغيل التلاوة: ${error.message}',
+                        'Playback failed: ${error.message}'),
+                    style: TextStyle(color: Theme.of(context).colorScheme.error),
+                  ),
+                );
+              },
+            ),
+            StreamBuilder<Duration?>
               stream: audio.player.durationStream,
               builder: (context, durationSnapshot) {
                 final duration = durationSnapshot.data ?? Duration.zero;
