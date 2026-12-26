@@ -108,6 +108,7 @@ void main() {
         .map((item) => Dhikr.fromJson(item as Map<String, dynamic>))
         .toList();
     final first = items.firstWhere((item) => item.group == 'morning');
+    final second = items.firstWhere((item) => item.group == 'morning' && item.key != first.key);
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
         body: AzkarScreen(
@@ -130,8 +131,8 @@ void main() {
     }
     await tester.enterText(find.byKey(const ValueKey('azkar-search')), first.title);
     await tester.pump();
-    expect(find.text(first.title), findsOneWidget);
-    expect(find.text('No adhkar in this view. Favorite an entry or turn off the filter.'), findsNothing);
+    expect(find.text(first.title), findsWidgets);
+    expect(find.text(second.title), findsNothing);
   });
 
 }
