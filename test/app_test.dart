@@ -28,7 +28,10 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('طريقة الحساب'),
       300,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: find.descendant(
+        of: find.byType(ListView).last,
+        matching: find.byType(Scrollable),
+      ).first,
     );
     expect(find.text('طريقة الحساب'), findsOneWidget);
     await tester.tap(find.byType(BackButton));
