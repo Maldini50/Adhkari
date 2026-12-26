@@ -86,7 +86,8 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
-          emulator-options: -no-window -no-audio -no-boot-anim
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          emulator-boot-timeout: 900
           disable-animations: true
           script: |
             set -euo pipefail
@@ -104,6 +105,23 @@ jobs:
             adb shell pidof com.adhkari.adhkari
             sleep 12
             adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep 'com.adhkari.adhkari'
+
+            # Verify the exact MP3Quran API route used by the app and fetch
+            # real audio bytes from its trusted CDN (not just an HTTP page).
+            AUDIO_JSON="$(curl --fail --silent --show-error \
+              'https://api.mp3quran.net/v4/recitations/mahmoud-husary/r1/surahs/1')"
+            AUDIO_URL="$(printf '%s' "$AUDIO_JSON" | python3 -c \
+              'import json,sys; d=json.load(sys.stdin); print(d["data"]["files"]["original"]["url"])')"
+            case "$AUDIO_URL" in
+              https://cdn.mp3quran.net/*) ;;
+              *) echo "Unexpected audio host: $AUDIO_URL"; exit 1 ;;
+            esac
+            curl --fail --silent --show-error --location --range 0-8191 \
+              "$AUDIO_URL" --output /tmp/adhkari-audio-probe.mp3
+            AUDIO_BYTES="$(wc -c < /tmp/adhkari-audio-probe.mp3)"
+            test "$AUDIO_BYTES" -ge 1024
+            echo "MP3Quran audio stream returned $AUDIO_BYTES bytes from the trusted CDN."
+
             if adb logcat -d -t 3000 | grep -E 'FATAL EXCEPTION|Process: com.adhkari.adhkari, PID'; then
               echo "App crashed during emulator launch"
               exit 1
