@@ -6,14 +6,31 @@ import 'prayer.dart';
 import 'store.dart';
 import 'calendar.dart';
 
+const salawatPhrasesAr = [
+  'صلِّ على محمد ﷺ',
+  'اللهم صلِّ وسلم على سيدنا محمد',
+  'اللهم صلِّ على سيدنا محمد وعلى آله وصحبه وسلم',
+  'اللهم صلِّ وسلم وبارك على نبينا محمد',
+  'أكثروا من الصلاة والسلام على رسول الله ﷺ',
+  'اللهم صلِّ صلاةً كاملةً وسلم سلامًا تامًا على سيدنا محمد',
+];
+const salawatPhrasesEn = [
+  'Send blessings upon Muhammad ﷺ',
+  'O Allah, send blessings and peace upon our master Muhammad',
+  'O Allah, bless Muhammad, his family and companions',
+  'O Allah, send blessings, peace and grace upon Prophet Muhammad',
+  'Send abundant blessings and peace upon the Messenger of Allah ﷺ',
+  'O Allah, bestow complete blessings and peace upon Muhammad',
+];
+
 class AlertEvent {
   final int id;
   final tz.TZDateTime at;
   final String title, body;
   final String? voice;
-  final bool azkar;
+  final bool azkar, salawat;
   const AlertEvent(this.id, this.at, this.title, this.body,
-      {this.voice, this.azkar = false});
+      {this.voice, this.azkar = false, this.salawat = false});
 }
 
 /// Builds the next six days of reminders without touching notification APIs.
@@ -79,6 +96,23 @@ List<AlertEvent> buildAlertEvents(Settings s, tz.TZDateTime now) {
           events.add(AlertEvent(2100 + d * 5 + p.index, at,
               ar ? titlesAr[3] : titlesEn[3], name,
               azkar: true));
+        }
+      }
+    }
+    if (s.salawatReminderEnabled) {
+      final minute = s.salawatReminderMinute;
+      if (minute >= 0 && minute < 24 * 60) {
+        final at = tz.TZDateTime(
+          location, day.year, day.month, day.day, minute ~/ 60, minute % 60);
+        if (at.isAfter(now)) {
+          final phrases = ar ? salawatPhrasesAr : salawatPhrasesEn;
+          final phraseIndex = s.salawatPhraseIndex.clamp(0, phrases.length - 1);
+          events.add(AlertEvent(
+            4000 + d, at,
+            ar ? 'تذكير بالصلاة على النبي ﷺ' : 'Salawat reminder',
+            phrases[phraseIndex],
+            salawat: true,
+          ));
         }
       }
     }
@@ -224,15 +258,23 @@ class Alerts {
           e.at,
           NotificationDetails(
               android: AndroidNotificationDetails(
-                  e.azkar
-                      ? 'azkar'
-                      : voice == null
-                          ? 'prayers'
-                          : 'prayers_voice_$voice',
-                  e.azkar ? 'Adhkar reminders' : 'Prayer reminders',
-                  channelDescription: e.azkar
-                      ? 'Daily adhkar reminders'
-                      : 'Prayer time notifications',
+                  e.salawat
+                      ? 'salawat'
+                      : e.azkar
+                          ? 'azkar'
+                          : voice == null
+                              ? 'prayers'
+                              : 'prayers_voice_$voice',
+                  e.salawat
+                      ? 'Salawat reminders'
+                      : e.azkar
+                          ? 'Adhkar reminders'
+                          : 'Prayer reminders',
+                  channelDescription: e.salawat
+                      ? 'Daily reminders to send blessings upon Prophet Muhammad'
+                      : e.azkar
+                          ? 'Daily adhkar reminders'
+                          : 'Prayer time notifications',
                   importance: Importance.high,
                   sound: voice == null
                       ? null
