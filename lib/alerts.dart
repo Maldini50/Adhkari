@@ -27,7 +27,8 @@ const salawatPhrasesEn = [
 /// Android may defer alarms during Doze/battery restrictions, so this is a
 /// requested cadence rather than a hard real-time delivery guarantee.
 int salawatIntervalFor(Settings settings) =>
-    const [5, 10, 15].contains(settings.salawatIntervalMinutes)
+    settings.salawatIntervalMinutes >= 1 &&
+            settings.salawatIntervalMinutes <= 1440
         ? settings.salawatIntervalMinutes
         : 5;
 
