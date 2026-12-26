@@ -49,14 +49,6 @@ class _OnlineRecitersCardState extends State<OnlineRecitersCard> {
     _restoreSavedSelection();
   }
 
-  @override
-  void didUpdateWidget(covariant OnlineRecitersCard oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.initialRecitationCode != widget.initialRecitationCode) {
-      _restoreSavedSelection();
-    }
-  }
-
   Future<void> _restoreSavedSelection() async {
     final saved = widget.initialRecitationCode?.trim();
     if (saved == null || saved.isEmpty || saved == _restoredCode) return;
@@ -74,7 +66,9 @@ class _OnlineRecitersCardState extends State<OnlineRecitersCard> {
   @override
   void didUpdateWidget(covariant OnlineRecitersCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.surahNumber != widget.surahNumber) {
+    if (oldWidget.initialRecitationCode != widget.initialRecitationCode) {
+      _restoreSavedSelection();
+    }
     if (oldWidget.surahNumber != widget.surahNumber) {
       _playRequest++;
       if (playing) setState(() => playing = false);
