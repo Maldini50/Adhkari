@@ -47,7 +47,12 @@ void main() {
     expect(playButtonVisible, isTrue,
         reason: 'The saved reciter or its Hafs recitation did not load.');
 
-    await tester.tap(find.text('تشغيل السورة المختارة'));
+    final playButton = find.text('تشغيل السورة المختارة');
+    await tester.ensureVisible(playButton);
+    await tester.pump();
+    await tester.tap(playButton);
+    await tester.pump();
+    await tester.ensureVisible(find.text('التحكم في التلاوة'));
     await tester.pump();
 
     // This checks the actual just_audio PlayerState, not merely that the
