@@ -221,6 +221,7 @@ class _QuranReaderState extends State<QuranReader> {
   void dispose() {
     pages.dispose();
     // The shared audio player outlives this reader route.
+    super.dispose();
   }
 
   void changePage(int p) {
