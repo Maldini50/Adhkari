@@ -69,6 +69,32 @@ void main() {
     await cleared.load();
     expect(cleared.contains(items.first), isFalse);
   });
+  test('damaged adhkar progress data falls back without crashing', () async {
+    final store = MemoryAzkarStore()
+      ..data['azkar'] = '{"2026-12-26":{"valid":3,"negative":-2,"wrong":"4"},"bad":"shape"}';
+    final progress = AzkarProgress(store);
+    await progress.load();
+    expect(progress.days['2026-12-26'], {'valid': 3});
+    expect(progress.todayTotal, greaterThanOrEqualTo(0));
+
+    store.data['azkar'] = '{broken json';
+    final corrupted = AzkarProgress(store);
+    await corrupted.load();
+    expect(corrupted.days, isEmpty);
+  });
+
+  test('damaged adhkar favorites are ignored safely', () async {
+    final store = MemoryAzkarStore()..data['azkarFavorites'] = '["morning-one", "", 7]';
+    final favorites = AzkarFavorites(store);
+    await favorites.load();
+    expect(favorites.keys, {'morning-one'});
+
+    store.data['azkarFavorites'] = 'not-json';
+    final corrupted = AzkarFavorites(store);
+    await corrupted.load();
+    expect(corrupted.keys, isEmpty);
+  });
+
   testWidgets('morning list displays and counts', (tester) async {
     // Read the JSON directly so this widget test does not depend on asset-bundle timing.
     final raw = jsonDecode(File('assets/azkar/azkar.json').readAsStringSync()) as List;
