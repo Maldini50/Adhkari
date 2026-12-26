@@ -36,11 +36,15 @@ class AzkarFavorites {
   Future<void> load() async {
     final raw = await store.readSection('azkarFavorites');
     if (raw == null) return;
-    final decoded = jsonDecode(raw);
-    if (decoded is List) {
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return;
       keys
         ..clear()
-        ..addAll(decoded.whereType<String>());
+        ..addAll(decoded.whereType<String>().where((key) => key.isNotEmpty));
+    } on FormatException {
+      // Ignore a damaged optional favorites section without blocking the screen.
+      keys.clear();
     }
   }
 
@@ -59,10 +63,30 @@ class AzkarProgress {
   Future<void> load() async {
     final raw = await store.readSection('azkar');
     if (raw == null) return;
-    final j = jsonDecode(raw) as Map<String, dynamic>;
-    days = {
-      for (final e in j.entries) e.key: Map<String, int>.from(e.value as Map)
-    };
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return;
+      final restored = <String, Map<String, int>>{};
+      for (final entry in decoded.entries) {
+        if (entry.key is! String || entry.value is! Map) continue;
+        final counts = <String, int>{};
+        for (final count in (entry.value as Map).entries) {
+          if (count.key is String &&
+              count.key.isNotEmpty &&
+              count.value is int &&
+              (count.value as int) >= 0) {
+            counts[count.key as String] = count.value as int;
+          }
+        }
+        restored[entry.key as String] = counts;
+      }
+      days = restored;
+    } on FormatException {
+      // A corrupt optional counter history must not prevent adhkar from opening.
+      days = {};
+    } on TypeError {
+      days = {};
+    }
   }
 
   String get today => dayKey(DateTime.now());
