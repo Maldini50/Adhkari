@@ -1389,52 +1389,6 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
                 );
               },
             ),
-            StreamBuilder<PlayerException>(
-              stream: audio.player.errorStream,
-              builder: (context, snapshot) {
-                if (!snapshot.hasData) return const SizedBox.shrink();
-                return Container(
-                  width: double.infinity,
-                  margin: const EdgeInsets.only(bottom: 8),
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.errorContainer,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        tr(
-                          'تعذر تشغيل التلاوة. تحقق من الاتصال أو جرّب التسجيل لاحقًا.',
-                          'Could not play this recitation. Check your connection or try again later.',
-                        ),
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.onErrorContainer,
-                        ),
-                      ),
-                      Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: TextButton.icon(
-                          onPressed: () async {
-                            final ok = await audio.retryLastPlayback();
-                            if (!mounted) return;
-                            if (!ok) {
-                              msg(tr(
-                                'لم تنجح إعادة المحاولة. تأكد من توفر التسجيل.',
-                                'Retry failed. Make sure the recording is available.',
-                              ));
-                            }
-                          },
-                          icon: const Icon(Icons.refresh),
-                          label: Text(tr('إعادة المحاولة', 'Retry')),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               StreamBuilder<PlayerState>(
                 stream: audio.player.playerStateStream,
