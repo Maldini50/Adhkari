@@ -49,6 +49,54 @@ void main() {
     expect(reminder.at.location.name, 'Africa/Cairo');
   });
 
+  test('salawat reminder repeats every five minutes for the selected duration', () {
+    final settings = Settings()
+      ..salawatReminderEnabled = true
+      ..salawatReminderMinute = 9 * 60
+      ..salawatRepeatMinutes = 30;
+    final now = tz.TZDateTime(tz.getLocation('Africa/Cairo'), 2026, 12, 26, 8);
+    final events = buildAlertEvents(settings, now)
+        .where((event) => event.salawat && event.at.day == 26)
+        .toList();
+
+    expect(events, hasLength(7));
+    for (var i = 0; i < events.length; i++) {
+      expect(events[i].id, 4000 + i);
+      expect(events[i].at.hour, 9);
+      expect(events[i].at.minute, i * 5);
+      expect(events[i].body, 'صلِّ على محمد ﷺ');
+    }
+  });
+
+  test('salawat repeat duration is optional and a five-minute duration gives two alerts', () {
+    final settings = Settings()
+      ..salawatReminderEnabled = true
+      ..salawatReminderMinute = 9 * 60
+      ..salawatRepeatMinutes = 5;
+    final now = tz.TZDateTime(tz.getLocation('Africa/Cairo'), 2026, 12, 26, 8);
+    final events = buildAlertEvents(settings, now)
+        .where((event) => event.salawat && event.at.day == 26)
+        .toList();
+
+    expect(events, hasLength(2));
+    expect(events.last.at.difference(events.first.at),
+        const Duration(minutes: 5));
+  });
+
+  test('salawat repetition skips elapsed notifications without duplicating IDs', () {
+    final settings = Settings()
+      ..salawatReminderEnabled = true
+      ..salawatReminderMinute = 9 * 60
+      ..salawatRepeatMinutes = 30;
+    final now = tz.TZDateTime(tz.getLocation('Africa/Cairo'), 2026, 12, 26, 9, 12);
+    final events = buildAlertEvents(settings, now)
+        .where((event) => event.salawat && event.at.day == 26)
+        .toList();
+
+    expect(events.map((event) => event.at.minute), [15, 20, 25, 30]);
+    expect(events.map((event) => event.id).toSet(), hasLength(4));
+  });
+
   test('salawat reminder schedules the next day after its daily time', () {
     final settings = Settings()
       ..salawatReminderEnabled = true
