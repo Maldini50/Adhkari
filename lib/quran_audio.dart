@@ -482,6 +482,7 @@ class QuranAudioPlayer {
   Future<void> _resumeWriteQueue = Future<void>.value();
   Future<bool> Function()? _retryPlayback;
   bool _retryingPlayback = false;
+  Duration _lastKnownPosition = Duration.zero;
   late final StreamSubscription<Duration> _resumePositionSubscription;
   late final StreamSubscription<bool> _resumePlayingSubscription;
 
@@ -490,6 +491,7 @@ class QuranAudioPlayer {
     // playing after the Quran screen is closed, so page-owned listeners lose
     // the ability to save the final position.
     _resumePositionSubscription = player.positionStream.listen((position) {
+      if (position > Duration.zero) _lastKnownPosition = position;
       if (position <= Duration.zero) return;
       final now = DateTime.now();
       if (now.difference(_lastResumeWrite) < const Duration(seconds: 5)) return;
@@ -670,11 +672,12 @@ class QuranAudioPlayer {
     int verseCount, {
     Duration initialPosition = Duration.zero,
   }) async {
+    _lastKnownPosition = initialPosition;
     _retryPlayback = () => playSurah(
           reciter,
           surah,
           verseCount,
-          initialPosition: player.position,
+          initialPosition: _lastKnownPosition,
         );
     try {
       final catalog = AudioCatalog(store);
@@ -774,6 +777,8 @@ class QuranAudioPlayer {
   /// Queue every available full-surah recording in playlist order.
   /// Missing chapters are skipped, but an entirely empty queue is rejected.
   Future<bool> playPlaylist(Reciter reciter, QuranPlaylist playlist, QuranCorpus corpus) async {
+    _lastKnownPosition = Duration.zero;
+    _retryPlayback = () => playPlaylist(reciter, playlist, corpus);
     try {
       // A multi-surah queue needs per-item tracking; don't overwrite a single
       // chapter bookmark with a position belonging to a different chapter.
@@ -828,10 +833,11 @@ class QuranAudioPlayer {
     }
   }
 
-  Future<void> playRemote(String url) async {
+  Future<void> playRemote(String url, {Duration initialPosition = Duration.zero}) async {
+    _lastKnownPosition = initialPosition;
     _retryPlayback = () async {
       try {
-        await playRemote(url);
+        await playRemote(url, initialPosition: _lastKnownPosition);
         return true;
       } catch (_) {
         return false;
@@ -842,7 +848,7 @@ class QuranAudioPlayer {
     if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
       throw const FormatException('Invalid audio URL');
     }
-    await player.setAudioSource(AudioSource.uri(uri, tag: MediaItem(id: 'quran-recitation', album: 'القرآن الكريم', title: 'تلاوة قرآنية')));
+    await player.setAudioSource(AudioSource.uri(uri, tag: MediaItem(id: 'quran-recitation', album: 'القرآن الكريم', title: 'تلاوة قرآنية')), initialPosition: initialPosition);
     await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
     _startPlayback();
   }
@@ -854,6 +860,7 @@ class QuranAudioPlayer {
 
   Future<void> stop() async {
     _retryPlayback = null;
+    _lastKnownPosition = Duration.zero;
     await _persistResumePoint();
     looping = false;
     await player.stop();
