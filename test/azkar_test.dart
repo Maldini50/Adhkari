@@ -71,10 +71,7 @@ void main() {
     final progress = AzkarProgress(store);
     await progress.set('morning-test', -5);
     expect(progress.value('morning-test'), 0);
-    expect(
-      () => progress.set('', 1),
-      throwsArgumentError,
-    );
+    await expectLater(progress.set('', 1), throwsArgumentError);
   });
 
   test('daily and rolling seven-day totals count saved repetitions', () async {
