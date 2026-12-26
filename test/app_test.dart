@@ -45,6 +45,16 @@ void main() {
     expect(restored.theme, 'dark');
     expect(restored.advance, 15);
   });
+  test('valid custom city survives settings serialization', () {
+    final original = Settings()
+      ..customCity = const City(
+          'الإسماعيلية', 'Ismailia Custom', 30.5965, 32.2715, 'Africa/Cairo');
+    final restored = Settings()..load(original.toJson());
+    expect(restored.city.en, 'Ismailia Custom');
+    expect(restored.city.lat, 30.5965);
+    expect(restored.city.zone, 'Africa/Cairo');
+  });
+
   test('custom city settings reject invalid coordinates and time zones', () {
     final invalidCoordinates = Settings().toJson()
       ..['custom'] = {
