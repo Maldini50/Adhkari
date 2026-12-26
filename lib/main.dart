@@ -1596,11 +1596,23 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
               if (ctx.mounted) update(() {});
             }
 
+            Widget sectionTitle(String arabic, String english) => Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(4, 22, 4, 8),
+                  child: Text(
+                    tr(arabic, english),
+                    style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: Theme.of(ctx).colorScheme.primary,
+                        ),
+                  ),
+                );
+
             return Scaffold(
               appBar: AppBar(title: Text(tr('الإعدادات', 'Settings'))),
               body: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
+                  sectionTitle('التخصيص', 'Personalization'),
                   ListTile(
                     title: Text(tr('اللغة', 'Language')),
                     trailing: DropdownButton<String>(
@@ -1638,7 +1650,7 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
                       },
                     ),
                   ),
-                  const Divider(),
+                  sectionTitle('البيانات والنسخ الاحتياطي', 'Data and backup'),
                   ListTile(
                     leading: const Icon(Icons.backup_outlined),
                     title: Text(tr('تصدير نسخة احتياطية',
@@ -1670,6 +1682,7 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
                     },
                     onChangeEnd: (_) => changed(),
                   ),
+                  sectionTitle('الموقع ومواقيت الصلاة', 'Location and prayer times'),
                   ListTile(
                     title: Text(tr('المدينة', 'City')),
                     subtitle: Text(cityName),
@@ -1727,6 +1740,7 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
                       },
                     ),
                   ),
+                  sectionTitle('الأذان والتنبيهات', 'Adhan and notifications'),
                   ListTile(
                     leading: const Icon(Icons.library_music_outlined),
                     title:
@@ -1760,6 +1774,7 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
                         child: Text(tr(
                             'يحد iOS عدد الإشعارات المجدولة ومدة صوت الإشعار. افتح التطبيق دوريًا لتجديد الجدول.',
                             'iOS limits scheduled notifications and notification sound duration. Open the app periodically to refresh the schedule.'))),
+                  sectionTitle('تخصيص كل صلاة', 'Per-prayer settings'),
                   for (final p in Salat.values) ...[
                     const Divider(),
                     Text(
