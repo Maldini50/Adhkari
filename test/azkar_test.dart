@@ -66,6 +66,17 @@ void main() {
     final t = Settings()..load(s.toJson());
     expect(t.azkarReminders, s.azkarReminders);
   });
+  test('counter storage clamps negative values and rejects empty keys', () async {
+    final store = MemoryAzkarStore();
+    final progress = AzkarProgress(store);
+    await progress.set('morning-test', -5);
+    expect(progress.value('morning-test'), 0);
+    expect(
+      () => progress.set('', 1),
+      throwsArgumentError,
+    );
+  });
+
   test('daily and rolling seven-day totals count saved repetitions', () async {
     final store = MemoryAzkarStore();
     final progress = AzkarProgress(store);
