@@ -563,9 +563,9 @@ class QuranAudioPlayer {
       final localFile = await catalog.localSurah(reciter, surah);
       if (localFile != null) {
         await player.setAudioSource(AudioSource.file(localFile, tag: MediaItem(id: 'surah-$surah', album: 'القرآن الكريم', title: 'سورة $surah')));
-        _setResumeContext(reciter, surah);
         await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
         await player.play();
+        _setResumeContext(reciter, surah);
         return true;
       }
       final fullSurahUrl = reciter.surahUrls['$surah'];
@@ -573,9 +573,9 @@ class QuranAudioPlayer {
         final uri = Uri.tryParse(fullSurahUrl);
         if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) return false;
         await player.setAudioSource(AudioSource.uri(uri, tag: MediaItem(id: 'surah-$surah', album: 'القرآن الكريم', title: 'سورة $surah')));
-        _setResumeContext(reciter, surah);
         await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
         await player.play();
+        _setResumeContext(reciter, surah);
         return true;
       }
       final sources = <AudioSource>[];
@@ -594,9 +594,9 @@ class QuranAudioPlayer {
       }
       if (sources.isEmpty) return false;
       await player.setAudioSources(sources);
-      _setResumeContext(reciter, surah);
       await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
       await player.play();
+      _setResumeContext(reciter, surah);
       return true;
     } catch (_) {
       return false;
