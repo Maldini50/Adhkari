@@ -57,3 +57,43 @@ jobs:
           name: Adhkari-Android-APK
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
+
+  emulator-smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download release APK
+        uses: actions/download-artifact@v4
+        with:
+          name: Adhkari-Android-APK
+          path: build-output
+
+      - name: Start Android 11 emulator and smoke-test app launch
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -no-audio -no-boot-anim
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            APK="$(find build-output -name '*.apk' -type f | head -n 1)"
+            test -n "$APK"
+            adb install "$APK"
+            adb logcat -c
+            adb shell monkey -p com.adhkari.adhkari 1
+            for attempt in $(seq 1 30); do
+              if adb shell pidof com.adhkari.adhkari >/dev/null 2>&1; then
+                break
+              fi
+              sleep 2
+            done
+            adb shell pidof com.adhkari.adhkari
+            sleep 12
+            adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep 'com.adhkari.adhkari'
+            if adb logcat -d -t 3000 | grep -E 'FATAL EXCEPTION|Process: com.adhkari.adhkari, PID'; then
+              echo "App crashed during emulator launch"
+              exit 1
+            fi
