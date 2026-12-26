@@ -401,6 +401,7 @@ class QuranAudioPlayer {
   final LocalStore store;
   final player = AudioPlayer();
   bool looping = false;
+  List<int> lastPlaylistIncompleteSurahs = const [];
   QuranAudioPlayer(this.store);
   Future<bool> play(Ayah a) async {
     try {
@@ -554,6 +555,7 @@ class QuranAudioPlayer {
       final catalog = AudioCatalog(store);
       await catalog.load();
       final sources = <AudioSource>[];
+      final incomplete = <int>[];
       for (final surah in playlist.surahs) {
         if (surah < 1 || surah > corpus.surahs.length) continue;
         final localFull = await catalog.localSurah(reciter, surah);
@@ -570,6 +572,7 @@ class QuranAudioPlayer {
           }
         }
         final chapter = corpus.surahs[surah - 1];
+        final sourceCountBeforeSurah = sources.length;
         for (int verse = 1; verse <= chapter.count; verse++) {
           final key = '$surah:$verse';
           final localVerse = await catalog.local(reciter, key);
@@ -583,7 +586,11 @@ class QuranAudioPlayer {
             sources.add(AudioSource.uri(uri, tag: MediaItem(id: key, album: 'القرآن الكريم', title: 'آية $key')));
           }
         }
+        if (sources.length - sourceCountBeforeSurah < chapter.count) {
+          incomplete.add(surah);
+        }
       }
+      lastPlaylistIncompleteSurahs = List.unmodifiable(incomplete);
       if (sources.isEmpty) return false;
       await player.setAudioSources(sources);
       await player.setLoopMode(LoopMode.off);
@@ -1239,7 +1246,15 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
                             onPressed: cat.current == null ? null : () async {
                               _bookmarkEnabled = false;
                               final ok = await audio.playPlaylist(cat.current!, playlist, widget.corpus);
-                              if (!ok) msg(tr('لا توجد تسجيلات متاحة في هذه القائمة لهذا القارئ.', 'No available recordings in this playlist for this reciter.'));
+                              if (!ok) {
+                                msg(tr('لا توجد تسجيلات متاحة في هذه القائمة لهذا القارئ.', 'No available recordings in this playlist for this reciter.'));
+                              } else if (audio.lastPlaylistIncompleteSurahs.isNotEmpty) {
+                                final names = audio.lastPlaylistIncompleteSurahs
+                                    .where((number) => number >= 1 && number <= widget.corpus.surahs.length)
+                                    .map((number) => widget.corpus.surahs[number - 1].name)
+                                    .join('، ');
+                                msg(tr('بدأ التشغيل، لكن التسجيلات ناقصة أو غير متاحة للسور: $names', 'Playback started, but recordings are missing or incomplete for: $names'));
+                              }
                             },
                             icon: const Icon(Icons.play_circle_outline),
                           ),
