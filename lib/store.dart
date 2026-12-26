@@ -133,6 +133,64 @@ class LocalStore {
     return s;
   }
 
+  /// Returns a portable JSON backup containing settings and every local section.
+  /// The file is intentionally user-owned and is not uploaded anywhere.
+  Future<String> exportBackup() async {
+    final settingsRows =
+        await db.query('settings', where: 'id = ?', whereArgs: [1]);
+    final sectionsRows = await db.query('sections', orderBy: 'name');
+    final settings = settingsRows.isEmpty
+        ? Settings().toJson()
+        : jsonDecode(settingsRows.first['json'] as String);
+    return const JsonEncoder.withIndent('  ').convert({
+      'format': 'adhkari-backup',
+      'version': 1,
+      'createdAt': DateTime.now().toUtc().toIso8601String(),
+      'settings': settings,
+      'sections': {
+        for (final row in sectionsRows)
+          row['name'] as String: row['json'] as String,
+      },
+    });
+  }
+
+  /// Validates the complete backup before changing the database, then replaces
+  /// settings and local sections atomically in one SQLite transaction.
+  Future<void> importBackup(String contents) async {
+    final decoded = jsonDecode(contents);
+    if (decoded is! Map<String, dynamic> ||
+        decoded['format'] != 'adhkari-backup' ||
+        decoded['version'] != 1 ||
+        decoded['settings'] is! Map ||
+        decoded['sections'] is! Map) {
+      throw const FormatException('Unsupported or invalid Adhkari backup');
+    }
+
+    final settingsJson = Map<String, dynamic>.from(decoded['settings'] as Map);
+    // Parse settings before touching existing data.
+    Settings().load(settingsJson);
+    final sections = <String, String>{};
+    for (final entry in (decoded['sections'] as Map).entries) {
+      if (entry.key is! String || (entry.key as String).isEmpty ||
+          entry.value is! String) {
+        throw const FormatException('Invalid backup section');
+      }
+      final value = entry.value as String;
+      // Each stored section is JSON; reject malformed payloads before import.
+      jsonDecode(value);
+      sections[entry.key as String] = value;
+    }
+
+    await db.transaction((txn) async {
+      await txn.delete('settings');
+      await txn.insert('settings', {'id': 1, 'json': jsonEncode(settingsJson)});
+      await txn.delete('sections');
+      for (final entry in sections.entries) {
+        await txn.insert('sections', {'name': entry.key, 'json': entry.value});
+      }
+    });
+  }
+
   Future<void> save(Settings s) => db
       .insert(
           'settings',
