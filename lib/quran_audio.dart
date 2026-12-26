@@ -405,6 +405,7 @@ class QuranAudioPlayer {
   String? _resumeReciterId;
   int? _resumeSurah;
   DateTime _lastResumeWrite = DateTime.fromMillisecondsSinceEpoch(0);
+  Future<void> _resumeWriteQueue = Future<void>.value();
   late final StreamSubscription<Duration> _resumePositionSubscription;
   late final StreamSubscription<bool> _resumePlayingSubscription;
 
@@ -442,12 +443,13 @@ class QuranAudioPlayer {
     unawaited(player.play().catchError((Object _) {}));
   }
 
-  Future<void> _persistResumePoint() async {
+  Future<void> _persistResumePoint() {
     final reciterId = _resumeReciterId;
     final surah = _resumeSurah;
-    if (reciterId == null || surah == null ||
+    if (reciterId == null ||
+        surah == null ||
         player.processingState == ProcessingState.idle) {
-      return;
+      return Future<void>.value();
     }
     // A completed recording should resume from its beginning next time,
     // not from its final millisecond where playback immediately ends again.
@@ -459,12 +461,20 @@ class QuranAudioPlayer {
       surah: surah,
       positionMilliseconds: position.inMilliseconds,
     );
-    try {
-      await store.writeSection('quranResume', jsonEncode(point.toJson()));
-    } catch (_) {
-      // Playback must continue even if local resume metadata cannot be saved.
-    }
+    final encoded = jsonEncode(point.toJson());
+
+    // Serialize writes so a slow older checkpoint cannot overwrite a newer
+    // pause/stop bookmark after it finishes later.
+    _resumeWriteQueue = _resumeWriteQueue.then((_) async {
+      try {
+        await store.writeSection('quranResume', encoded);
+      } catch (_) {
+        // Playback must continue even if local resume metadata cannot be saved.
+      }
+    });
+    return _resumeWriteQueue;
   }
+
   Future<bool> play(Ayah a) async {
     // A single-ayah tap must not overwrite a previous surah bookmark.
     _clearResumeContext();
