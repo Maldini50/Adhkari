@@ -80,8 +80,13 @@ void main() {
     final now =
         tz.TZDateTime(tz.getLocation('Africa/Cairo'), 2026, 12, 26, 0);
     final events = buildAlertEvents(settings, now);
-    final afterPrayer =
-        events.where((event) => event.title == 'أذكار بعد الصلاة').toList();
+    final afterPrayer = events
+        .where((event) =>
+            event.title == 'أذكار بعد الصلاة' &&
+            event.at.year == 2026 &&
+            event.at.month == 12 &&
+            event.at.day == 26)
+        .toList();
     expect(afterPrayer, hasLength(5));
     final prayerTimes = PrayerEngine().calculate(
         DateTime(2026, 12, 26),
