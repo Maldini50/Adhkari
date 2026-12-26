@@ -15,7 +15,7 @@ class QuranResumePoint {
   int positionForDuration(int? durationMilliseconds) {
     if (durationMilliseconds == null) return positionMilliseconds;
     if (durationMilliseconds <= 0) return 0;
-    return positionMilliseconds.clamp(0, durationMilliseconds - 1);
+    return positionMilliseconds.clamp(0, durationMilliseconds - 1).toInt();
   }
 
   Map<String, dynamic> toJson() => {
