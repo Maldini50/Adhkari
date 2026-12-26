@@ -23,6 +23,21 @@ const salawatPhrasesEn = [
   'O Allah, bestow complete blessings and peace upon Muhammad',
 ];
 
+/// Keep the reminder interval within the choices exposed by the settings UI.
+/// Android may defer alarms during Doze/battery restrictions, so this is a
+/// requested cadence rather than a hard real-time delivery guarantee.
+int salawatIntervalFor(Settings settings) =>
+    const [5, 10, 15].contains(settings.salawatIntervalMinutes)
+        ? settings.salawatIntervalMinutes
+        : 5;
+
+/// Resolve the selected phrase safely for both preview and recurring alerts.
+String salawatPhraseFor(Settings settings) {
+  final phrases = settings.language == 'ar' ? salawatPhrasesAr : salawatPhrasesEn;
+  final index = settings.salawatPhraseIndex.clamp(0, phrases.length - 1);
+  return phrases[index];
+}
+
 class AlertEvent {
   final int id;
   final tz.TZDateTime at;
@@ -211,12 +226,10 @@ class Alerts {
   /// verify notification permission, wording and presentation on this device.
   Future<void> previewSalawat(Settings s) async {
     await init();
-    final phrases = s.language == 'ar' ? salawatPhrasesAr : salawatPhrasesEn;
-    final index = s.salawatPhraseIndex.clamp(0, phrases.length - 1);
     await plugin.show(
       9999,
       s.language == 'ar' ? 'تذكير بالصلاة على النبي ﷺ' : 'Salawat reminder',
-      phrases[index],
+      salawatPhraseFor(s),
       const NotificationDetails(
         android: AndroidNotificationDetails(
           'salawat',
@@ -302,17 +315,13 @@ class Alerts {
               : AndroidScheduleMode.inexactAllowWhileIdle);
     }
     if (s.salawatReminderEnabled) {
-      final interval = const [5, 10, 15].contains(s.salawatIntervalMinutes)
-          ? s.salawatIntervalMinutes
-          : 5;
-      final phrases = s.language == 'ar' ? salawatPhrasesAr : salawatPhrasesEn;
-      final phraseIndex = s.salawatPhraseIndex.clamp(0, phrases.length - 1);
+      final interval = salawatIntervalFor(s);
       await plugin.periodicallyShowWithDuration(
         5000,
         s.language == 'ar'
             ? 'صلِّ على محمد ﷺ'
             : 'Send blessings upon Muhammad ﷺ',
-        phrases[phraseIndex],
+        salawatPhraseFor(s),
         Duration(minutes: interval),
         const NotificationDetails(
           android: AndroidNotificationDetails(
