@@ -828,8 +828,12 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
                     body:
                         ListView(padding: const EdgeInsets.all(20), children: [
                       Text(tr(
-                          'تُحفظ إعداداتك وموقعك وتقدمك على جهازك. تُستخدم الشبكة عند طلب تنزيل تلاوة من مصدر تضيفه.',
-                          'Settings, location and progress stay on your device. Network access is used when you request a download from a source you add.')),
+                          'تُحفظ الإعدادات والتقدم والمفضلة والمدينة المختارة محليًا على جهازك. لا يتطلب التطبيق إنشاء حساب أو مزامنة سحابية. لا يُطلب موقعك الدقيق إلا عند اختيار «تحديد الموقع تلقائيًا»؛ ويمكنك اختيار المدينة يدويًا بدلًا من ذلك.',
+                          'Settings, progress, favorites and your selected city are stored locally on your device. The app does not require an account or cloud sync. Precise location is requested only when you choose “Use current location”; you can select a city manually instead.')),
+                      const SizedBox(height: 12),
+                      Text(tr(
+                          'يتصل التطبيق بالإنترنت عند البحث عن قراء أو بث التلاوات أو تنزيلها، وقد يحاول تنزيل صورة مسجد لإشعارات الصلاة على Android. قد لا تعمل هذه الوظائف دون اتصال. ملفات النسخ الاحتياطي بصيغة JSON غير مشفرة؛ احتفظ بها في مكان آمن.',
+                          'The app uses the internet to search for reciters, stream or download recitations, and may download a mosque image for Android prayer notifications. These features may not work offline. Backup files are unencrypted JSON; keep them in a secure place.')),
                       const SizedBox(height: 16),
                       FutureBuilder<String>(
                           future: rootBundle
