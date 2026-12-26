@@ -100,10 +100,19 @@ class _OnlineRecitersCardState extends State<OnlineRecitersCard> {
         await response.drain<void>();
         throw HttpException('MP3Quran API returned ${response.statusCode}');
       }
-      final body = await response
-          .transform(utf8.decoder)
-          .join()
+      // The catalogue is remote input. Bound its size so a malformed or
+      // unexpectedly large response cannot consume unbounded memory on
+      // low-RAM Android devices.
+      final bytes = await response
+          .fold<List<int>>(<int>[], (buffer, chunk) {
+            if (buffer.length + chunk.length > 4 * 1024 * 1024) {
+              throw const FormatException('MP3Quran response is too large');
+            }
+            buffer.addAll(chunk);
+            return buffer;
+          })
           .timeout(const Duration(seconds: 25));
+      final body = utf8.decode(bytes);
       final decoded = jsonDecode(body);
       if (decoded is! Map<String, dynamic>) {
         throw const FormatException('Invalid API response');
@@ -142,7 +151,12 @@ class _OnlineRecitersCardState extends State<OnlineRecitersCard> {
       final results = rows
           .whereType<Map>()
           .map((e) => Map<String, dynamic>.from(e))
-          .where((e) => e['code'] is String && e['name'] is String)
+          .where((e) =>
+              e['code'] is String &&
+              (e['code'] as String).trim().isNotEmpty &&
+              e['name'] is String &&
+              (e['name'] as String).trim().isNotEmpty)
+          .take(300)
           .toList();
       if (!mounted || requestId != _searchRequest) return;
       setState(() {
@@ -186,7 +200,9 @@ class _OnlineRecitersCardState extends State<OnlineRecitersCard> {
       final results = rows
           .whereType<Map>()
           .map((e) => Map<String, dynamic>.from(e))
-          .where((e) => e['code'] is String)
+          .where((e) =>
+              e['code'] is String && (e['code'] as String).trim().isNotEmpty)
+          .take(100)
           .toList();
       if (!mounted || requestId != _reciterRequest) return;
       final preferredExists = preferredRecitationCode != null &&
