@@ -12,6 +12,7 @@ import 'package:timezone/timezone.dart' as tz;
 import 'package:geolocator/geolocator.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:just_audio_background/just_audio_background.dart';
 
 import 'prayer.dart';
 import 'store.dart';
@@ -57,6 +58,16 @@ Future<void> main() async {
     return true;
   };
   tzdata.initializeTimeZones();
+  try {
+    await JustAudioBackground.init(
+      androidNotificationChannelId: 'com.adhkari.adhkari.channel.quran',
+      androidNotificationChannelName: 'تشغيل القرآن الكريم',
+      androidNotificationChannelDescription: 'التحكم في التلاوة أثناء استخدام تطبيقات أخرى',
+      androidNotificationOngoing: true,
+    ).timeout(const Duration(seconds: 15));
+  } catch (error) {
+    debugPrint('Background audio initialization unavailable: $error');
+  }
   runApp(const StartupApp());
 }
 
