@@ -56,7 +56,7 @@ void main() {
 
   group('QuranPlaylist', () {
     test('adds without duplicates and removes a surah', () {
-      const p = QuranPlaylist(id: 'daily', name: 'Daily', surahs: [1, 2]);
+      final p = QuranPlaylist(id: 'daily', name: 'Daily', surahs: [1, 2]);
       expect(p.add(2).surahs, [1, 2]);
       expect(p.add(3).surahs, [1, 2, 3]);
       expect(p.remove(1).surahs, [2]);
@@ -64,21 +64,35 @@ void main() {
     });
 
     test('reorders while preserving playlist identity', () {
-      const p = QuranPlaylist(id: 'night', name: 'Night', surahs: [1, 18, 36]);
+      final p = QuranPlaylist(id: 'night', name: 'Night', surahs: [1, 18, 36]);
       final moved = p.reorder(0, 2);
       expect(moved.surahs, [18, 36, 1]);
       expect(moved.id, 'night');
     });
 
-    test('round trips versioned data and trims the name', () {
-      final p = QuranPlaylist.fromJson({'version': 1, 'id': 'x', 'name': '  Evening  ', 'surahs': [36, 55]});
+    test('copies input chapters and exposes an immutable chapter list', () {
+      final source = <int>[1, 2];
+      final playlist = QuranPlaylist(id: 'daily', name: 'Daily', surahs: source);
+
+      source.add(3);
+      expect(playlist.surahs, [1, 2]);
+      expect(() => playlist.surahs.add(4), throwsUnsupportedError);
+    });
+
+    test('normalizes names and round trips versioned data', () {
+      final p = QuranPlaylist.fromJson({
+        'version': 1,
+        'id': 'x',
+        'name': '  Evening  ',
+        'surahs': [36, 55],
+      });
       expect(p.name, 'Evening');
       expect(QuranPlaylist.fromJson(p.toJson()).surahs, [36, 55]);
     });
 
-    test('local library persists and restores ordered playlists', () async {
+    test('local library persists and restores ordered immutable playlists', () async {
       final store = MemoryPlaylistStore();
-      const original = [
+      final original = [
         QuranPlaylist(id: 'morning', name: 'Morning', surahs: [1, 36, 55]),
         QuranPlaylist(id: 'night', name: 'Night', surahs: [18, 67]),
       ];
@@ -87,6 +101,7 @@ void main() {
       final restored = await QuranPlaylistLibrary(store).load();
       expect(restored.map((p) => p.toJson()).toList(),
           original.map((p) => p.toJson()).toList());
+      expect(() => restored.add(original.first), throwsUnsupportedError);
     });
 
     test('rejects corrupt library and duplicate playlist IDs', () async {
@@ -94,7 +109,7 @@ void main() {
       store.data['quranPlaylists'] = '{"version":2,"items":[]}';
       expect(() => QuranPlaylistLibrary(store).load(), throwsFormatException);
       expect(
-        () => QuranPlaylistLibrary(store).save(const [
+        () => QuranPlaylistLibrary(store).save([
           QuranPlaylist(id: 'same', name: 'One', surahs: [1]),
           QuranPlaylist(id: 'same', name: 'Two', surahs: [2]),
         ]),
@@ -114,7 +129,7 @@ void main() {
     });
 
     test('rejects invalid reorder indexes and surah numbers', () {
-      const p = QuranPlaylist(id: 'x', name: 'x', surahs: [1]);
+      final p = QuranPlaylist(id: 'x', name: 'x', surahs: [1]);
       expect(() => p.reorder(0, 3), throwsRangeError);
       expect(() => p.add(0), throwsRangeError);
     });
