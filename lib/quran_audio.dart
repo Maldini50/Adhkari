@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'quran.dart';
 import 'quran_resume.dart';
 import 'quran_favorites.dart';
+import 'quran_playlists.dart';
 import 'online_reciters.dart';
 import 'store.dart';
 
@@ -583,6 +584,7 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
   int _playingSurah = 1;
   bool _bookmarkEnabled = true;
   QuranFavorites _favorites = const QuranFavorites({});
+  List<QuranPlaylist> _playlists = [];
   bool _showFavoritesOnly = false;
 
   @override
@@ -647,6 +649,11 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
 
   Future<void> _loadLibrary() async {
     await cat.load();
+    try {
+      _playlists = await QuranPlaylistLibrary(widget.store).load();
+    } catch (_) {
+      _playlists = [];
+    }
     final raw = await widget.store.readSection('quranFavorites');
     if (raw != null) {
       try {
@@ -654,6 +661,73 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
       } catch (_) {
         _favorites = const QuranFavorites({});
       }
+    }
+  }
+
+  Future<void> _createPlaylist() async {
+    final controller = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(tr('قائمة تشغيل جديدة', 'New playlist')),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLength: 40,
+          decoration: InputDecoration(labelText: tr('اسم القائمة', 'Playlist name')),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('إلغاء', 'Cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+            child: Text(tr('إنشاء', 'Create'))),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (name == null || name.trim().isEmpty || !mounted) return;
+    final id = DateTime.now().microsecondsSinceEpoch.toString();
+    final playlist = QuranPlaylist(id: id, name: name.trim(), surahs: [selectedSurah]);
+    final next = [..._playlists, playlist];
+    try {
+      await QuranPlaylistLibrary(widget.store).save(next);
+      if (mounted) setState(() => _playlists = next);
+      msg(tr('تم إنشاء القائمة وإضافة السورة المحددة.', 'Playlist created with the selected surah.'));
+    } catch (_) {
+      msg(tr('تعذر حفظ قائمة التشغيل.', 'Could not save the playlist.'));
+    }
+  }
+
+  Future<void> _addSelectedToPlaylist(QuranPlaylist playlist) async {
+    final updated = playlist.add(selectedSurah);
+    final next = _playlists.map((item) => item.id == playlist.id ? updated : item).toList();
+    try {
+      await QuranPlaylistLibrary(widget.store).save(next);
+      if (mounted) setState(() => _playlists = next);
+      msg(tr('تم تحديث قائمة التشغيل.', 'Playlist updated.'));
+    } catch (_) {
+      msg(tr('تعذر تحديث قائمة التشغيل.', 'Could not update playlist.'));
+    }
+  }
+
+  Future<void> _deletePlaylist(QuranPlaylist playlist) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(tr('حذف قائمة التشغيل؟', 'Delete playlist?')),
+        content: Text(playlist.name),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('إلغاء', 'Cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('حذف', 'Delete'))),
+        ],
+      ),
+    );
+    if (confirm != true) return;
+    final next = _playlists.where((item) => item.id != playlist.id).toList();
+    try {
+      await QuranPlaylistLibrary(widget.store).save(next);
+      if (mounted) setState(() => _playlists = next);
+    } catch (_) {
+      msg(tr('تعذر حذف القائمة.', 'Could not delete playlist.'));
     }
   }
 
@@ -1026,6 +1100,48 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
                     label: Text(tr('إيقاف', 'Stop')),
                   ),
                 ]),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(child: Text(tr('قوائم تشغيل القرآن', 'Quran playlists'),
+                            style: Theme.of(context).textTheme.titleMedium)),
+                          IconButton(
+                            tooltip: tr('إنشاء قائمة', 'Create playlist'),
+                            onPressed: _createPlaylist,
+                            icon: const Icon(Icons.playlist_add),
+                          ),
+                        ],
+                      ),
+                      Text(tr('أنشئ قوائمك وأضف إليها السورة المختارة.', 'Create personal playlists and add the selected surah.'),
+                        style: Theme.of(context).textTheme.bodySmall),
+                      if (_playlists.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Text(tr('لا توجد قوائم بعد.', 'No playlists yet.')),
+                        ),
+                      for (final playlist in _playlists)
+                        ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.queue_music),
+                          title: Text(playlist.name),
+                          subtitle: Text(tr('السور: ', 'Surahs: ') + playlist.surahs.join('، ')),
+                          onTap: () => _addSelectedToPlaylist(playlist),
+                          trailing: IconButton(
+                            tooltip: tr('حذف القائمة', 'Delete playlist'),
+                            onPressed: () => _deletePlaylist(playlist),
+                            icon: const Icon(Icons.delete_outline),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
               OnlineRecitersCard(
                 ar: widget.ar,
                 surahNumber: selectedSurah,
