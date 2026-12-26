@@ -434,6 +434,18 @@ class QuranAudioPlayer {
     _resumeSurah = null;
   }
 
+  /// just_audio's play() future completes when playback ends or is paused.
+  /// Awaiting it here would keep the UI action pending for the whole recitation.
+  /// Source preparation remains awaited; playback itself is deliberately detached.
+  String? lastPlaybackError;
+
+  void _startPlayback() {
+    lastPlaybackError = null;
+    unawaited(player.play().catchError((Object error) {
+      lastPlaybackError = error.toString();
+    }));
+  }
+
   Future<void> _persistResumePoint() async {
     final reciterId = _resumeReciterId;
     final surah = _resumeSurah;
@@ -483,7 +495,7 @@ class QuranAudioPlayer {
         }
       }
       await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
-      await player.play();
+      _startPlayback();
       return true;
     } catch (_) {
       return false;
@@ -552,7 +564,7 @@ class QuranAudioPlayer {
       }
       await player.setAudioSource(AudioSource.uri(audioUri, tag: MediaItem(id: 'surah-${ayah.surah}', album: 'القرآن الكريم', title: 'سورة ${ayah.surah}')));
       await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
-      await player.play();
+      _startPlayback();
       return true;
     } catch (_) {
       return false;
@@ -569,7 +581,7 @@ class QuranAudioPlayer {
       if (localFile != null) {
         await player.setAudioSource(AudioSource.file(localFile, tag: MediaItem(id: 'surah-$surah', album: 'القرآن الكريم', title: 'سورة $surah')));
         await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
-        await player.play();
+        _startPlayback();
         _setResumeContext(reciter, surah);
         return true;
       }
@@ -579,7 +591,7 @@ class QuranAudioPlayer {
         if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) return false;
         await player.setAudioSource(AudioSource.uri(uri, tag: MediaItem(id: 'surah-$surah', album: 'القرآن الكريم', title: 'سورة $surah')));
         await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
-        await player.play();
+        _startPlayback();
         _setResumeContext(reciter, surah);
         return true;
       }
@@ -600,7 +612,7 @@ class QuranAudioPlayer {
       if (sources.isEmpty) return false;
       await player.setAudioSources(sources);
       await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
-      await player.play();
+      _startPlayback();
       _setResumeContext(reciter, surah);
       return true;
     } catch (_) {
@@ -658,7 +670,7 @@ class QuranAudioPlayer {
       await player.setAudioSources(sources);
       await player.setLoopMode(LoopMode.off);
       looping = false;
-      await player.play();
+      _startPlayback();
       return true;
     } catch (_) {
       return false;
@@ -673,7 +685,7 @@ class QuranAudioPlayer {
     }
     await player.setAudioSource(AudioSource.uri(uri, tag: MediaItem(id: 'quran-recitation', album: 'القرآن الكريم', title: 'تلاوة قرآنية')));
     await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
-    await player.play();
+    _startPlayback();
   }
 
   Future<void> repeat() async {
@@ -721,6 +733,10 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
 
   Future<void> _resumeLastRecitation() async {
     try {
+      // The resume button can be tapped before the catalog FutureBuilder has
+      // finished loading. Wait for it before resolving the saved reciter.
+      await loaded;
+      if (!mounted) return;
       final raw = await widget.store.readSection('quranResume');
       if (raw == null) {
         msg(tr('لا يوجد موضع تلاوة محفوظ بعد.', 'No saved recitation position yet.'));
