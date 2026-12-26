@@ -133,4 +133,53 @@ void main() {
     expect(events, isEmpty);
   });
 
+
+  test('six-day planner keeps IDs unique when every reminder type is enabled', () {
+    final settings = Settings()
+      ..alerts = {for (final p in Salat.values) p: true}
+      ..reminders = {for (final p in Salat.values) p: true}
+      ..azkarReminders = {
+        'morning': 6 * 60,
+        'evening': 18 * 60,
+        'sleep': 22 * 60,
+        'after': 0,
+      }
+      ..suhurAlert = true;
+    final now =
+        tz.TZDateTime(tz.getLocation('Africa/Cairo'), 2026, 12, 26, 0);
+    final events = buildAlertEvents(settings, now);
+    final ids = events.map((event) => event.id).toList();
+
+    expect(ids.toSet(), hasLength(ids.length));
+    expect(events, isNotEmpty);
+    expect(events.every((event) => event.at.location.name == 'Africa/Cairo'),
+        isTrue);
+    for (var i = 1; i < events.length; i++) {
+      expect(events[i].at.isBefore(events[i - 1].at), isFalse);
+    }
+  });
+
+  test('changing the selected city changes the planner timezone', () {
+    final settings = Settings()
+      ..customCity = const City(
+          'لندن', 'London', 51.5074, -0.1278, 'Europe/London')
+      ..azkarReminders = {'morning': 6 * 60};
+    final londonNow =
+        tz.TZDateTime(tz.getLocation('Europe/London'), 2026, 12, 26, 5);
+    final londonEvents = buildAlertEvents(settings, londonNow);
+    final londonMorning =
+        londonEvents.firstWhere((event) => event.title == 'أذكار الصباح');
+    expect(londonMorning.at.location.name, 'Europe/London');
+    expect(londonMorning.at.hour, 6);
+
+    settings.customCity = null;
+    final cairoNow =
+        tz.TZDateTime(tz.getLocation('Africa/Cairo'), 2026, 12, 26, 5);
+    final cairoEvents = buildAlertEvents(settings, cairoNow);
+    final cairoMorning =
+        cairoEvents.firstWhere((event) => event.title == 'أذكار الصباح');
+    expect(cairoMorning.at.location.name, 'Africa/Cairo');
+    expect(cairoMorning.at.hour, 6);
+  });
+
 }
