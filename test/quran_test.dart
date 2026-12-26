@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:adhkari/quran.dart';
 import 'package:adhkari/quran_audio.dart';
+import 'package:adhkari/online_reciters.dart';
 import 'package:adhkari/quran_screen.dart';
 import 'package:adhkari/store.dart';
 
@@ -100,6 +101,21 @@ void main() {
     await state.markRead(1);
     expect(state.readPages[dayKey(DateTime.now())], contains(1));
     state.dispose();
+  });
+
+  test('online catalogue accepts only trusted CDN URLs', () {
+    expect(
+      trustedMp3QuranCdnUri('https://cdn.mp3quran.net/audio/test.mp3'),
+      Uri.parse('https://cdn.mp3quran.net/audio/test.mp3'),
+    );
+    expect(
+      trustedMp3QuranCdnUri('https://example.com/audio/test.mp3'),
+      isNull,
+    );
+    expect(
+      trustedMp3QuranCdnUri('http://cdn.mp3quran.net/audio/test.mp3'),
+      isNull,
+    );
   });
 
   test('online recitation falls back to valid medium quality URL', () {
