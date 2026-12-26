@@ -99,33 +99,6 @@ List<AlertEvent> buildAlertEvents(Settings s, tz.TZDateTime now) {
         }
       }
     }
-    if (d == 0 && s.salawatReminderEnabled && s.salawatSessionEndMillis != null) {
-      final endAt = tz.TZDateTime.fromMillisecondsSinceEpoch(
-          location, s.salawatSessionEndMillis!);
-      final interval = const [5, 10, 15].contains(s.salawatIntervalMinutes)
-          ? s.salawatIntervalMinutes
-          : 5;
-      final phrases = ar ? salawatPhrasesAr : salawatPhrasesEn;
-      final phraseIndex = s.salawatPhraseIndex.clamp(0, phrases.length - 1);
-      // This is a user-started session, not a wall-clock/daily reminder.
-      // Queue each interval from the moment the user pressed Start, then stop
-      // automatically at the selected end time.
-      var at = now.add(Duration(minutes: interval));
-      var index = 0;
-      while (!at.isAfter(endAt) && index < 289) {
-        if (at.isAfter(now)) {
-          events.add(AlertEvent(
-            5000 + index,
-            at,
-            ar ? 'صلِّ على محمد ﷺ' : 'Send blessings upon Muhammad ﷺ',
-            phrases[phraseIndex],
-            salawat: true,
-          ));
-        }
-        at = at.add(Duration(minutes: interval));
-        index++;
-      }
-    }
     for (int i = 0; i < 3; i++) {
       final minutes = s.azkarReminders[groups[i]];
       if (minutes == null) continue;
@@ -140,6 +113,29 @@ List<AlertEvent> buildAlertEvents(Settings s, tz.TZDateTime now) {
             ar ? 'حان وقت الأذكار' : 'Time for adhkar',
             azkar: true));
       }
+    }
+  }
+  if (s.salawatReminderEnabled) {
+    final interval = const [5, 10, 15].contains(s.salawatIntervalMinutes)
+        ? s.salawatIntervalMinutes
+        : 5;
+    final phrases = ar ? salawatPhrasesAr : salawatPhrasesEn;
+    final phraseIndex = s.salawatPhraseIndex.clamp(0, phrases.length - 1);
+    // Keep a rolling six-day queue. It is refreshed whenever the app
+    // reschedules notifications, and remains active until manually stopped.
+    var at = now.add(Duration(minutes: interval));
+    final horizon = now.add(const Duration(days: 6));
+    var index = 0;
+    while (at.isBefore(horizon) && index < 1800) {
+      events.add(AlertEvent(
+        5000 + index,
+        at,
+        ar ? 'صلِّ على محمد ﷺ' : 'Send blessings upon Muhammad ﷺ',
+        phrases[phraseIndex],
+        salawat: true,
+      ));
+      at = at.add(Duration(minutes: interval));
+      index++;
     }
   }
   events.sort((a, b) => a.at.compareTo(b.at));
