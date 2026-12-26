@@ -18,6 +18,9 @@ class Settings {
   int advance = 10;
   int hijriAdjustment = 0, imsakMinutes = 10, suhurMinutes = 45;
   bool suhurAlert = false;
+  bool salawatReminderEnabled = false;
+  int salawatReminderMinute = 12 * 60;
+  int salawatPhraseIndex = 0;
   Map<String, int> azkarReminders = {};
   List<Voice> voices = [];
   Map<Salat, String?> selectedVoices = {};
@@ -46,6 +49,9 @@ class Settings {
         'imsakMinutes': imsakMinutes,
         'suhurMinutes': suhurMinutes,
         'suhurAlert': suhurAlert,
+        'salawatReminderEnabled': salawatReminderEnabled,
+        'salawatReminderMinute': salawatReminderMinute,
+        'salawatPhraseIndex': salawatPhraseIndex,
         'azkarReminders': azkarReminders,
         'voices': voices.map((v) => v.toJson()).toList(),
         'selectedVoices': {
@@ -117,6 +123,17 @@ class Settings {
         ? rawSuhurMinutes.clamp(5, 180)
         : 45;
     suhurAlert = j['suhurAlert'] is bool ? j['suhurAlert'] as bool : false;
+    salawatReminderEnabled = j['salawatReminderEnabled'] is bool
+        ? j['salawatReminderEnabled'] as bool
+        : false;
+    final rawSalawatMinute = j['salawatReminderMinute'];
+    salawatReminderMinute = rawSalawatMinute is int
+        ? rawSalawatMinute.clamp(0, 1439)
+        : 12 * 60;
+    final rawSalawatPhrase = j['salawatPhraseIndex'];
+    salawatPhraseIndex = rawSalawatPhrase is int
+        ? rawSalawatPhrase.clamp(0, 5)
+        : 0;
     final rawReminders = j['azkarReminders'];
     // Keep only supported reminder types. "after" is an opt-in
     // sentinel (0), while the other groups store a local minute-of-day.
