@@ -67,5 +67,25 @@ void main() {
     }
     expect(playing, isTrue,
         reason: 'just_audio never reported that Quran playback started.');
+
+    // A ready icon alone is not enough: require a known duration and a
+    // position greater than zero to prove that decoded playback is advancing.
+    var durationLoaded = false;
+    var positionAdvanced = false;
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+      final sliders = tester.widgetList<Slider>(find.byType(Slider));
+      if (sliders.isNotEmpty && sliders.first.max > 1) {
+        durationLoaded = true;
+        if (sliders.first.value > 0) {
+          positionAdvanced = true;
+          break;
+        }
+      }
+    }
+    expect(durationLoaded, isTrue,
+        reason: 'The audio player did not report a track duration.');
+    expect(positionAdvanced, isTrue,
+        reason: 'The audio position did not advance after playback started.');
   });
 }
