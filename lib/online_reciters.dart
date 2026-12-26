@@ -261,7 +261,6 @@ class _OnlineRecitersCardState extends State<OnlineRecitersCard> {
       final data = await _getJson(
           'https://api.mp3quran.net/v4/recitations/$pathCode/surahs/${widget.surahNumber}');
       final payload = data['data'];
-      final payload = data['data'];
       if (payload is! Map) throw const FormatException('Missing surah audio');
       final files = payload['files'];
       if (files is! Map) throw const FormatException('Missing audio files');
