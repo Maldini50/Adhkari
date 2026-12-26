@@ -1257,6 +1257,28 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
         throw const FormatException('Invalid backup size');
       }
       final contents = utf8.decode(bytes, allowMalformed: false);
+      if (!mounted) return;
+      final confirmed = await showDialog<bool>(
+        context: ui,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(tr('استبدال البيانات الحالية؟', 'Replace current data?')),
+          content: Text(tr(
+            'سيتم استبدال الإعدادات والتقدم والمفضلة الموجودة على هذا الجهاز بمحتويات النسخة الاحتياطية. لا يمكن التراجع عن هذه الخطوة.',
+            'This will replace the settings, progress and favorites on this device with the backup contents. This cannot be undone.',
+          )),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(tr('إلغاء', 'Cancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(tr('استبدال البيانات', 'Replace data')),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
       await widget.store.importBackup(contents);
       s.load((await widget.store.read()).toJson());
       await save();
@@ -1332,8 +1354,8 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
                     title: Text(tr('تصدير نسخة احتياطية',
                         'Export local backup')),
                     subtitle: Text(tr(
-                        'يحفظ الإعدادات والتقدم والمفضلة في ملف JSON على جهازك.',
-                        'Saves settings, progress and favorites to a JSON file on your device.')),
+                        'يحفظ الإعدادات والتقدم والمفضلة في ملف JSON عادي غير مشفر؛ لا تشاركه لأنه قد يحتوي على بياناتك.',
+                        'Saves settings, progress and favorites as unencrypted JSON; keep the file private because it may contain your data.')),
                     onTap: exportLocalBackup,
                   ),
                   ListTile(
