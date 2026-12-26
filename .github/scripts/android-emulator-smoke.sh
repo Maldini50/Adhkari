@@ -3,7 +3,7 @@ set -euo pipefail
 
 adb wait-for-device
 
-# The emulator runner may expose ADB before Android system services finish booting.
+# ADB can become available before Android framework services are initialized.
 booted=0
 for attempt in $(seq 1 180); do
   if [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == "1" ]]; then
@@ -21,20 +21,30 @@ if [[ "$booted" -ne 1 ]]; then
   exit 1
 fi
 
-# Wait for Package Manager after boot_completed to avoid an early install race.
+# sys.boot_completed alone is not sufficient: on a slow software-rendered
+# emulator, PackageManager and Settings providers may still be unavailable.
+# 'pm list packages' can exit successfully during this partial-startup state,
+# so explicitly wait for both framework services and cmd package readiness.
 package_ready=0
-for attempt in $(seq 1 60); do
-  if adb shell pm list packages >/dev/null 2>&1; then
+for attempt in $(seq 1 180); do
+  package_service="$(adb shell service check package 2>/dev/null | tr -d '\r' || true)"
+  settings_service="$(adb shell service check settings 2>/dev/null | tr -d '\r' || true)"
+  if [[ "$package_service" == *"found"* ]] &&
+     [[ "$settings_service" == *"found"* ]] &&
+     adb shell cmd package list packages >/dev/null 2>&1; then
     package_ready=1
     break
   fi
-  echo "Waiting for Android Package Manager (${attempt}/60)..."
-  sleep 2
+  echo "Waiting for Android PackageManager/Settings services (${attempt}/180): package='${package_service}', settings='${settings_service}'"
+  sleep 5
 done
 
 if [[ "$package_ready" -ne 1 ]]; then
-  echo "Android Package Manager did not become available."
+  echo "Android PackageManager and Settings services did not become ready."
   adb shell getprop sys.boot_completed || true
+  adb shell service check package || true
+  adb shell service check settings || true
+  adb logcat -d -t 3000 | tail -n 200 || true
   exit 1
 fi
 
