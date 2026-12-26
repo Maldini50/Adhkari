@@ -21,7 +21,6 @@ class Settings {
   bool salawatReminderEnabled = false;
   int salawatReminderMinute = 12 * 60; // legacy field; retained for old backups
   int salawatIntervalMinutes = 5;
-  int? salawatSessionEndMillis;
   int salawatPhraseIndex = 0;
   // Legacy backup field. Salawat sessions now always last 24 hours.
   int salawatRepeatMinutes = 1440;
@@ -58,7 +57,6 @@ class Settings {
         'salawatPhraseIndex': salawatPhraseIndex,
         'salawatRepeatMinutes': salawatRepeatMinutes,
         'salawatIntervalMinutes': salawatIntervalMinutes,
-        'salawatSessionEndMillis': salawatSessionEndMillis,
         'azkarReminders': azkarReminders,
         'voices': voices.map((v) => v.toJson()).toList(),
         'selectedVoices': {
@@ -149,11 +147,7 @@ class Settings {
             const [5, 10, 15].contains(rawSalawatInterval)
         ? rawSalawatInterval
         : 5;
-    final rawSalawatEnd = j['salawatSessionEndMillis'];
-    salawatSessionEndMillis = rawSalawatEnd is int && rawSalawatEnd > 0
-        ? rawSalawatEnd
-        : null;
-    if (salawatSessionEndMillis == null) salawatReminderEnabled = false;
+    // The recurring reminder stays enabled until the user turns it off.
     final rawReminders = j['azkarReminders'];
     // Keep only supported reminder types. "after" is an opt-in
     // sentinel (0), while the other groups store a local minute-of-day.
