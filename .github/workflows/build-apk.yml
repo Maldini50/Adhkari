@@ -98,16 +98,7 @@ jobs:
             adb shell getprop sys.boot_completed | grep -q 1
             adb logcat -c
 
-            AUDIO_JSON=$(curl --fail --silent --show-error 'https://api.mp3quran.net/v4/recitations/mahmoud-husary/r1/surahs/1')
-            AUDIO_URL=$(printf '%s' "$AUDIO_JSON" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["data"]["files"]["original"]["url"])')
-            case "$AUDIO_URL" in
-              https://cdn.mp3quran.net/*) ;;
-              *) echo "Unexpected audio host: $AUDIO_URL"; exit 1 ;;
-            esac
-            curl --fail --silent --show-error --location --range 0-8191 "$AUDIO_URL" --output /tmp/adhkari-audio-probe.mp3
-            AUDIO_BYTES=$(wc -c < /tmp/adhkari-audio-probe.mp3)
-            test "$AUDIO_BYTES" -ge 1024
-            echo "MP3Quran audio stream returned $AUDIO_BYTES bytes from the trusted CDN."
+            echo "Emulator boot completed; starting the in-app Quran playback integration test."
 
             flutter drive --driver=test_driver/integration_test.dart --target=integration_test/quran_audio_test.dart
 
