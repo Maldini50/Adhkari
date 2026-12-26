@@ -9,7 +9,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
-class MainActivity : FlutterActivity() {
+class MainActivity : AudioServiceActivity() {
     private fun grantSound(id: String) {
         if (!id.matches(Regex("[0-9]+"))) return
         val uri = Uri.parse("content://com.adhkari.adhkari.adhan/" + id)
