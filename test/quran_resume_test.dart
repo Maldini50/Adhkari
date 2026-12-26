@@ -53,4 +53,41 @@ void main() {
     expect(point.positionForDuration(0), 0);
   });
 
+
+  test('persists the per-ayah source index and reads older bookmarks as zero', () {
+    final point = QuranResumePoint(
+      reciterId: 'test-reciter',
+      surah: 2,
+      positionMilliseconds: 42000,
+      sourceIndex: 7,
+    );
+    final restored = QuranResumePoint.fromJson(point.toJson());
+    expect(restored.sourceIndex, 7);
+
+    final older = QuranResumePoint.fromJson({
+      'version': 1,
+      'reciterId': 'test-reciter',
+      'surah': 2,
+      'positionMilliseconds': 42000,
+    });
+    expect(older.sourceIndex, 0);
+  });
+
+  test('rejects negative or malformed per-ayah source indexes', () {
+    final base = {
+      'version': 1,
+      'reciterId': 'test-reciter',
+      'surah': 2,
+      'positionMilliseconds': 42000,
+    };
+    expect(
+      () => QuranResumePoint.fromJson({...base, 'sourceIndex': -1}),
+      throwsFormatException,
+    );
+    expect(
+      () => QuranResumePoint.fromJson({...base, 'sourceIndex': '2'}),
+      throwsFormatException,
+    );
+  });
+
 }
