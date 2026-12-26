@@ -280,7 +280,9 @@ class _AzkarScreenState extends State<AzkarScreen> {
                   ),
                   const SizedBox(height: 12),
                   FilledButton.icon(
-                    onPressed: () => setState(() => future = load()),
+                    onPressed: () => setState(() {
+                      future = load();
+                    }),
                     icon: const Icon(Icons.refresh),
                     label: Text(tr('إعادة المحاولة', 'Retry')),
                   ),
