@@ -100,4 +100,37 @@ void main() {
     }
   });
 
+
+  test('prayer alert and advance reminder are independent and only alert uses adhan', () {
+    final settings = Settings()
+      ..alerts = {for (final p in Salat.values) p: false}
+      ..reminders = {for (final p in Salat.values) p: false}
+      ..selectedVoices = {Salat.fajr: 'mecca'}
+      ..alerts[Salat.fajr] = true
+      ..reminders[Salat.fajr] = true;
+    final now =
+        tz.TZDateTime(tz.getLocation('Africa/Cairo'), 2026, 12, 26, 0);
+    final events = buildAlertEvents(settings, now);
+    final fajrAlert = events.where((event) => event.id == 1000).single;
+    final fajrReminder = events.where((event) => event.id == 1001).single;
+
+    expect(fajrAlert.voice, 'mecca');
+    expect(fajrReminder.voice, isNull);
+    expect(fajrAlert.body, 'حان وقت الصلاة');
+    expect(fajrReminder.body, 'اقترب موعد الصلاة');
+    expect(fajrReminder.at.isBefore(fajrAlert.at), isTrue);
+  });
+
+  test('after-prayer adhkar are opt-in and do not appear when disabled', () {
+    final settings = Settings()
+      ..alerts = {for (final p in Salat.values) p: false}
+      ..reminders = {for (final p in Salat.values) p: false};
+    final now =
+        tz.TZDateTime(tz.getLocation('Africa/Cairo'), 2026, 12, 26, 0);
+    final events = buildAlertEvents(settings, now);
+
+    expect(events.where((event) => event.azkar), isEmpty);
+    expect(events, isEmpty);
+  });
+
 }
