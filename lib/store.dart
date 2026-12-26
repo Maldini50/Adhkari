@@ -81,7 +81,7 @@ class Settings {
       final zone = (c['zone'] as String).trim();
       try {
         tz.getLocation(zone);
-      } on Exception {
+      } catch (_) {
         throw const FormatException('Unknown custom city time zone');
       }
       customCity = City(
