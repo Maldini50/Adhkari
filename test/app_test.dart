@@ -25,6 +25,11 @@ void main() {
     expect(find.text('الصلاة القادمة'), findsOneWidget);
     await tester.tap(find.byTooltip('الإعدادات'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('طريقة الحساب'),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('طريقة الحساب'), findsOneWidget);
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
