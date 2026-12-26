@@ -955,7 +955,7 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
                 );
               },
             ),
-            StreamBuilder<Duration?>
+            StreamBuilder<Duration?>(
               stream: audio.player.durationStream,
               builder: (context, durationSnapshot) {
                 final duration = durationSnapshot.data ?? Duration.zero;
