@@ -814,10 +814,10 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
         reciter,
         point.surah,
         chapter.count,
+        // The old player's duration may belong to another surah. Let
+        // just_audio apply the saved offset to the newly prepared source.
         initialPosition: Duration(
-          milliseconds: point.positionForDuration(
-            audio.player.duration?.inMilliseconds,
-          ),
+          milliseconds: point.positionMilliseconds,
         ),
       );
       if (!ok) {
