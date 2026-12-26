@@ -7,6 +7,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'quran.dart';
+import 'quran_resume.dart';
 import 'online_reciters.dart';
 import 'store.dart';
 
@@ -576,6 +577,67 @@ class QuranAudioPage extends StatefulWidget {
 
 class _QuranAudioPageState extends State<QuranAudioPage> {
   late final AudioCatalog cat = AudioCatalog(widget.store);
+  StreamSubscription<Duration>? _positionSubscription;
+  DateTime _lastResumeSave = DateTime.fromMillisecondsSinceEpoch(0);
+  int _playingSurah = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    _positionSubscription = audio.player.positionStream.listen((position) {
+      if (position <= Duration.zero || cat.current == null) return;
+      final now = DateTime.now();
+      if (now.difference(_lastResumeSave) < const Duration(seconds: 5)) return;
+      _lastResumeSave = now;
+      unawaited(_saveResumePoint(position));
+    });
+  }
+
+  Future<void> _saveResumePoint(Duration position) async {
+    final reciter = cat.current;
+    if (reciter == null) return;
+    final point = QuranResumePoint(
+      reciterId: reciter.id,
+      surah: _playingSurah,
+      positionMilliseconds: position.inMilliseconds,
+    );
+    try {
+      await widget.store.writeSection('quranResume', jsonEncode(point.toJson()));
+    } catch (_) {
+      // Playback must continue even if local resume metadata cannot be saved.
+    }
+  }
+
+  Future<void> _resumeLastRecitation() async {
+    try {
+      final raw = await widget.store.readSection('quranResume');
+      if (raw == null) {
+        msg(tr('لا يوجد موضع تلاوة محفوظ بعد.', 'No saved recitation position yet.'));
+        return;
+      }
+      final point = QuranResumePoint.fromJson(
+          jsonDecode(raw) as Map<String, dynamic>);
+      final reciter = cat.reciters.cast<Reciter?>().firstWhere(
+          (r) => r?.id == point.reciterId,
+          orElse: () => null);
+      if (reciter == null || point.surah > widget.corpus.surahs.length) {
+        msg(tr('القارئ أو السورة المحفوظة لم تعد متاحة.', 'The saved reciter or surah is no longer available.'));
+        return;
+      }
+      final chapter = widget.corpus.surahs[point.surah - 1];
+      final ok = await audio.playSurah(reciter, point.surah, chapter.count);
+      if (!ok) {
+        msg(tr('تعذر استكمال التلاوة. تحقق من الملفات أو الإنترنت.', 'Could not resume. Check audio files or your connection.'));
+        return;
+      }
+      await audio.player.seek(Duration(milliseconds: point.positionMilliseconds));
+      _playingSurah = point.surah;
+      if (mounted) setState(() => selectedSurah = point.surah);
+      msg(tr('تم استكمال التلاوة من آخر موضع محفوظ.', 'Resumed from the last saved position.'));
+    } catch (_) {
+      msg(tr('بيانات موضع التلاوة غير صالحة.', 'Saved recitation position is invalid.'));
+    }
+  }
   late final Future<void> loaded = cat.load();
   late final QuranAudioPlayer audio = QuranAudioPlayer(widget.store);
   final search = TextEditingController();
@@ -680,6 +742,7 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
       );
   @override
   void dispose() {
+    _positionSubscription?.cancel();
     search.dispose();
     audio.dispose();
     super.dispose();
@@ -849,6 +912,14 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
               Text(tr(
                   'أضف ملفات مسموحًا بها باسم 001001.mp3 لكل آية، أو استورد ملف روابط JSON موثقًا.',
                   'Add authorized per-verse files named 001001.mp3, or import a documented JSON link manifest.')),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: OutlinedButton.icon(
+                  onPressed: _resumeLastRecitation,
+                  icon: const Icon(Icons.history),
+                  label: Text(tr('استكمال آخر تلاوة', 'Resume last recitation')),
+                ),
+              ),
               const SizedBox(height: 12),
               Text(tr('تشغيل سورة كاملة', 'Play a complete surah'),
                   style: Theme.of(context).textTheme.titleMedium),
@@ -869,6 +940,7 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
                   FilledButton.icon(
                     onPressed: () async {
                       final chapter = widget.corpus.surahs[selectedSurah - 1];
+                      _playingSurah = selectedSurah;
                       final ok = await audio.playSurah(
                           cat.current!, selectedSurah, chapter.count);
                       if (!ok) msg(tr('لا توجد آيات صوتية متاحة لهذه السورة. أضف روابط أو ملفات مرخصة أولًا.',
