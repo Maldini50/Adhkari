@@ -45,6 +45,28 @@ void main() {
     expect(restored.theme, 'dark');
     expect(restored.advance, 15);
   });
+  test('custom city settings reject invalid coordinates and time zones', () {
+    final invalidCoordinates = Settings().toJson()
+      ..['custom'] = {
+        'ar': 'مدينة',
+        'en': 'City',
+        'lat': 120,
+        'lon': 30,
+        'zone': 'Africa/Cairo',
+      };
+    expect(() => Settings().load(invalidCoordinates), throwsFormatException);
+
+    final invalidZone = Settings().toJson()
+      ..['custom'] = {
+        'ar': 'مدينة',
+        'en': 'City',
+        'lat': 25,
+        'lon': 30,
+        'zone': 'Not/A_Time_Zone',
+      };
+    expect(() => Settings().load(invalidZone), throwsFormatException);
+  });
+
   test('loading built-in city settings clears a previous custom city', () {
     final restored = Settings()
       ..customCity = const City('مدينة مخصصة', 'Custom City', 25, 30,
