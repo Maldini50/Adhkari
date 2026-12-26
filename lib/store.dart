@@ -22,7 +22,7 @@ class Settings {
   int salawatReminderMinute = 12 * 60; // legacy field; retained for old backups
   int salawatIntervalMinutes = 5;
   int salawatPhraseIndex = 0;
-  // Legacy backup field. Salawat sessions now always last 24 hours.
+  // Legacy backup field retained for compatibility; it does not limit the persistent reminder.
   int salawatRepeatMinutes = 1440;
   Map<String, int> azkarReminders = {};
   List<Voice> voices = [];
