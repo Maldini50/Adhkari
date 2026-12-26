@@ -4,7 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.hardware.GeomagneticField
 import android.provider.Settings
-import io.flutter.embedding.android.FlutterActivity
+import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
