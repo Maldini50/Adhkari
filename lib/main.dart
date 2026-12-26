@@ -1834,6 +1834,24 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
                               style: Theme.of(ctx).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                             ),
                           ),
+                          const SizedBox(height: 10),
+                          OutlinedButton.icon(
+                            onPressed: () async {
+                              final allowed = await widget.alerts.permission();
+                              if (!allowed) {
+                                message(tr('اسمح بإشعارات التطبيق أولًا لتجربة التنبيه', 'Allow app notifications first to preview the reminder'));
+                                return;
+                              }
+                              try {
+                                await widget.alerts.previewSalawat(s);
+                                message(tr('تم إرسال إشعار تجريبي', 'Test notification sent'));
+                              } catch (error) {
+                                message(tr('تعذر عرض الإشعار: $error', 'Could not show notification: $error'));
+                              }
+                            },
+                            icon: const Icon(Icons.notifications_active_outlined),
+                            label: Text(tr('جرّب الإشعار الآن', 'Preview notification now')),
+                          ),
                           const SizedBox(height: 8),
                           Text(
                             tr('يظهر كتذكير إشعار يومي ويتبع التوقيت المحلي. لا ينطق بصوت بشري تلقائيًا.', 'Appears as a daily notification using local time. It does not speak aloud automatically.'),
