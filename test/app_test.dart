@@ -4,6 +4,7 @@ import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:adhkari/main.dart';
 import 'package:adhkari/store.dart';
 import 'package:adhkari/alerts.dart';
+import 'package:adhkari/prayer.dart';
 
 class MemoryStore extends LocalStore {
   @override
