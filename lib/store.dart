@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:path/path.dart' as path;
 import 'package:sqflite/sqflite.dart';
 import 'package:adhan/adhan.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 import 'prayer.dart';
 import 'voices.dart';
@@ -60,12 +61,35 @@ class Settings {
     customCity = null;
     final c = j['custom'];
     if (c != null) {
+      if (c is! Map ||
+          c['ar'] is! String ||
+          (c['ar'] as String).trim().isEmpty ||
+          c['en'] is! String ||
+          (c['en'] as String).trim().isEmpty ||
+          c['lat'] is! num ||
+          c['lon'] is! num ||
+          c['zone'] is! String ||
+          (c['zone'] as String).trim().isEmpty) {
+        throw const FormatException('Invalid custom city in settings');
+      }
+      final lat = (c['lat'] as num).toDouble();
+      final lon = (c['lon'] as num).toDouble();
+      if (!lat.isFinite || lat < -90 || lat > 90 ||
+          !lon.isFinite || lon < -180 || lon > 180) {
+        throw const FormatException('Custom city coordinates are out of range');
+      }
+      final zone = (c['zone'] as String).trim();
+      try {
+        tz.getLocation(zone);
+      } on Exception {
+        throw const FormatException('Unknown custom city time zone');
+      }
       customCity = City(
-        c['ar'],
-        c['en'],
-        (c['lat'] as num).toDouble(),
-        (c['lon'] as num).toDouble(),
-        c['zone'],
+        (c['ar'] as String).trim(),
+        (c['en'] as String).trim(),
+        lat,
+        lon,
+        zone,
       );
     }
     language = j['language'] ?? 'ar';
