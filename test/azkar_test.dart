@@ -268,6 +268,40 @@ void main() {
   });
 
 
+  testWidgets('adhkar loading error offers a working retry', (tester) async {
+    final raw = jsonDecode(File('assets/azkar/azkar.json').readAsStringSync()) as List;
+    final items = raw
+        .map((item) => Dhikr.fromJson(item as Map<String, dynamic>))
+        .toList();
+    var attempts = 0;
+    Future<List<Dhikr>> loadItems() async {
+      attempts++;
+      if (attempts == 1) throw StateError('temporary load failure');
+      return items;
+    }
+
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: AzkarScreen(
+          store: MemoryAzkarStore(),
+          settings: Settings(),
+          alerts: Alerts(),
+          ar: false,
+          onSettingsChanged: () async {},
+          loadItems: loadItems,
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Could not load adhkar'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(attempts, 2);
+    expect(find.text('Morning adhkar'), findsWidgets);
+  });
+
   test('settings discard unsupported or invalid adhkar reminder values', () {
     final settings = Settings()
       ..load({
