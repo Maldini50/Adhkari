@@ -1641,7 +1641,8 @@ class _DailyPrayerTrackerState extends State<DailyPrayerTracker> {
 
   Future<void> _load() async {
     try {
-      final raw = await widget.store.readSection('prayerTracker');
+      final raw = await widget.store.readSection('dailyPrayerLog') ??
+          await widget.store.readSection('prayerTracker');
       if (raw != null) {
         final decoded = jsonDecode(raw) as Map<String, dynamic>;
         final today = decoded[dateKey];
@@ -1670,7 +1671,8 @@ class _DailyPrayerTrackerState extends State<DailyPrayerTracker> {
   Future<void> _toggle(String key, bool value) async {
     setState(() => completed[key] = value);
     try {
-      final raw = await widget.store.readSection('prayerTracker');
+      final raw = await widget.store.readSection('dailyPrayerLog') ??
+          await widget.store.readSection('prayerTracker');
       final all = raw == null
           ? <String, dynamic>{}
           : Map<String, dynamic>.from(jsonDecode(raw) as Map);
