@@ -41,6 +41,23 @@ void main() {
       expect(restored.salawatIntervalMinutes, 5);
     });
 
+    test('persistent salawat reminder survives reload without a session expiry', () {
+      final original = Settings()
+        ..salawatReminderEnabled = true
+        ..salawatIntervalMinutes = 15
+        ..salawatPhraseIndex = 4;
+
+      final restored = Settings()
+        ..load(original.toJson());
+
+      expect(restored.salawatReminderEnabled, isTrue);
+      expect(restored.salawatIntervalMinutes, 15);
+      expect(restored.salawatPhraseIndex, 4);
+      // Legacy time-of-day/session fields never switch off the new reminder.
+      expect(restored.salawatReminderMinute, 12 * 60);
+      expect(restored.salawatRepeatMinutes, 1440);
+    });
+
     test('restores a valid custom city and its time zone', () {
       final settings = Settings()
         ..load({
