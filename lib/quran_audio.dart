@@ -425,65 +425,76 @@ class QuranAudioPlayer {
     }
   }
 
-  /// Play the selected MP3Quran recitation starting at one ayah.
+  /// Play the selected MP3Quran recitation for the selected surah.
+  /// MP3Quran v4 exposes the complete surah URL at /surahs/{number};
+  /// the previous /clip request was not a documented playback endpoint.
   Future<bool> _playOnlineAyah(Ayah ayah) async {
     String? code;
     try {
       final saved = await store.readSection('onlineRecitation');
-      if (saved != null) code = (jsonDecode(saved) as String).trim();
+      if (saved != null && saved.isNotEmpty) {
+        final decoded = jsonDecode(saved);
+        if (decoded is String) code = decoded.trim();
+      }
     } catch (_) {
       return false;
     }
     if (code == null ||
-        !RegExp(r'^[a-z0-9-]+/r[0-9]+$').hasMatch(code)) return false;
+        !RegExp(r'^[a-z0-9-]+/r[0-9]+$').hasMatch(code)) {
+      return false;
+    }
+
     final pathCode = code.split('/').map(Uri.encodeComponent).join('/');
     final uri = Uri.https(
       'api.mp3quran.net',
-      '/v4/recitations/$pathCode/surahs/${ayah.surah}/clip',
-      {'ayah': ayah.aya.toString()},
+      '/v4/recitations/$pathCode/surahs/${ayah.surah}',
     );
     final client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 15);
     try {
-      for (var attempt = 0; attempt < 4; attempt++) {
-        final request = await client.getUrl(uri);
-        request.followRedirects = false;
-        final response =
-            await request.close().timeout(const Duration(seconds: 25));
-        if (response.statusCode == HttpStatus.found) {
-          final location = response.headers.value(HttpHeaders.locationHeader);
-          await response.drain<void>();
-          if (location == null) return false;
-          final audioUri = uri.resolve(location);
-          if (audioUri.scheme != 'https' ||
-              (audioUri.host != 'cdn.mp3quran.net' &&
-                  audioUri.host != 'api.mp3quran.net')) return false;
-          await player.setUrl(audioUri.toString());
-          await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
-          unawaited(player.play().catchError((Object _) {}));
-          return true;
-        }
-        if ((response.statusCode == HttpStatus.accepted ||
-                response.statusCode == HttpStatus.serviceUnavailable) &&
-            attempt < 3) {
-          final seconds = int.tryParse(
-                  response.headers.value(HttpHeaders.retryAfterHeader) ?? '') ??
-              2;
-          await response.drain<void>();
-          await Future<void>.delayed(
-              Duration(seconds: seconds.clamp(1, 10).toInt()));
-          continue;
-        }
+      final request = await client.getUrl(uri);
+      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+      final response =
+          await request.close().timeout(const Duration(seconds: 25));
+      if (response.statusCode != HttpStatus.ok) {
         await response.drain<void>();
         return false;
       }
-      return false;
+      final body = await response
+          .transform(utf8.decoder)
+          .join()
+          .timeout(const Duration(seconds: 25));
+      final decoded = jsonDecode(body);
+      if (decoded is! Map<String, dynamic>) return false;
+      final data = decoded['data'];
+      if (data is! Map) return false;
+      final files = data['files'];
+      if (files is! Map) return false;
+      final original = files['original'];
+      final medium = files['mp3_64'];
+      final url = original is Map
+          ? original['url']
+          : medium is Map
+              ? medium['url']
+              : null;
+      if (url is! String) return false;
+      final audioUri = Uri.tryParse(url);
+      if (audioUri == null ||
+          audioUri.scheme != 'https' ||
+          audioUri.host != 'cdn.mp3quran.net') {
+        return false;
+      }
+      await player.setUrl(audioUri.toString());
+      await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
+      await player.play();
+      return true;
     } catch (_) {
       return false;
     } finally {
       client.close(force: true);
     }
   }
+
   Future<bool> playSurah(Reciter reciter, int surah, int verseCount) async {
     try {
       final catalog = AudioCatalog(store);
