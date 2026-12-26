@@ -402,7 +402,48 @@ class QuranAudioPlayer {
   final player = AudioPlayer();
   bool looping = false;
   List<int> lastPlaylistIncompleteSurahs = const [];
-  QuranAudioPlayer(this.store);
+  String? _resumeReciterId;
+  int? _resumeSurah;
+  DateTime _lastResumeWrite = DateTime.fromMillisecondsSinceEpoch(0);
+  late final StreamSubscription<Duration> _resumePositionSubscription;
+  late final StreamSubscription<bool> _resumePlayingSubscription;
+
+  QuranAudioPlayer(this.store) {
+    // Keep resume tracking with the shared player, not the page. Audio keeps
+    // playing after the Quran screen is closed, so page-owned listeners lose
+    // the ability to save the final position.
+    _resumePositionSubscription = player.positionStream.listen((position) {
+      if (position <= Duration.zero) return;
+      final now = DateTime.now();
+      if (now.difference(_lastResumeWrite) < const Duration(seconds: 5)) return;
+      _lastResumeWrite = now;
+      unawaited(_persistResumePoint());
+    });
+    _resumePlayingSubscription = player.playingStream.listen((playing) {
+      if (!playing) unawaited(_persistResumePoint());
+    });
+  }
+
+  void _setResumeContext(Reciter reciter, int surah) {
+    _resumeReciterId = reciter.id;
+    _resumeSurah = surah;
+  }
+
+  Future<void> _persistResumePoint() async {
+    final reciterId = _resumeReciterId;
+    final surah = _resumeSurah;
+    if (reciterId == null || surah == null) return;
+    final point = QuranResumePoint(
+      reciterId: reciterId,
+      surah: surah,
+      positionMilliseconds: player.position.inMilliseconds,
+    );
+    try {
+      await store.writeSection('quranResume', jsonEncode(point.toJson()));
+    } catch (_) {
+      // Playback must continue even if local resume metadata cannot be saved.
+    }
+  }
   Future<bool> play(Ayah a) async {
     try {
       final savedOnlineRecitation = await store.readSection('onlineRecitation');
@@ -506,6 +547,7 @@ class QuranAudioPlayer {
 
   Future<bool> playSurah(Reciter reciter, int surah, int verseCount) async {
     try {
+      _setResumeContext(reciter, surah);
       final catalog = AudioCatalog(store);
       await catalog.load();
       final localFile = await catalog.localSurah(reciter, surah);
@@ -552,6 +594,10 @@ class QuranAudioPlayer {
   /// Missing chapters are skipped, but an entirely empty queue is rejected.
   Future<bool> playPlaylist(Reciter reciter, QuranPlaylist playlist, QuranCorpus corpus) async {
     try {
+      // A multi-surah queue needs per-item tracking; don't overwrite a single
+      // chapter bookmark with a position belonging to a different chapter.
+      _resumeReciterId = null;
+      _resumeSurah = null;
       final catalog = AudioCatalog(store);
       await catalog.load();
       final sources = <AudioSource>[];
@@ -623,6 +669,8 @@ class QuranAudioPlayer {
   }
 
   void dispose() {
+    _resumePositionSubscription.cancel();
+    _resumePlayingSubscription.cancel();
     player.dispose();
   }
 }
@@ -639,10 +687,7 @@ class QuranAudioPage extends StatefulWidget {
 
 class _QuranAudioPageState extends State<QuranAudioPage> {
   late final AudioCatalog cat = AudioCatalog(widget.store);
-  StreamSubscription<Duration>? _positionSubscription;
-  DateTime _lastResumeSave = DateTime.fromMillisecondsSinceEpoch(0);
   int _playingSurah = 1;
-  bool _bookmarkEnabled = true;
   QuranFavorites _favorites = const QuranFavorites({});
   List<QuranPlaylist> _playlists = [];
   bool _showFavoritesOnly = false;
@@ -650,28 +695,6 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
   @override
   void initState() {
     super.initState();
-    _positionSubscription = audio.player.positionStream.listen((position) {
-      if (position <= Duration.zero || cat.current == null) return;
-      final now = DateTime.now();
-      if (now.difference(_lastResumeSave) < const Duration(seconds: 5)) return;
-      _lastResumeSave = now;
-      unawaited(_saveResumePoint(position));
-    });
-  }
-
-  Future<void> _saveResumePoint(Duration position) async {
-    final reciter = cat.current;
-    if (!_bookmarkEnabled || reciter == null) return;
-    final point = QuranResumePoint(
-      reciterId: reciter.id,
-      surah: _playingSurah,
-      positionMilliseconds: position.inMilliseconds,
-    );
-    try {
-      await widget.store.writeSection('quranResume', jsonEncode(point.toJson()));
-    } catch (_) {
-      // Playback must continue even if local resume metadata cannot be saved.
-    }
   }
 
   Future<void> _resumeLastRecitation() async {
@@ -698,7 +721,6 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
       }
       await audio.player.seek(Duration(milliseconds: point.positionMilliseconds));
       _playingSurah = point.surah;
-      _bookmarkEnabled = true;
       if (mounted) setState(() => selectedSurah = point.surah);
       msg(tr('تم استكمال التلاوة من آخر موضع محفوظ.', 'Resumed from the last saved position.'));
     } catch (_) {
@@ -922,7 +944,6 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
                     onPressed: busy ? null : () async {
                       if (audio.player.playing) {
                         await audio.player.pause();
-                        await _saveResumePoint(audio.player.position);
                       } else if (audio.player.processingState == ProcessingState.ready) {
                         await audio.player.play();
                       }
@@ -961,7 +982,6 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
       );
   @override
   void dispose() {
-    _positionSubscription?.cancel();
     search.dispose();
     // Keep the shared player alive when the Quran screen is closed; the
     // foreground media service owns playback while the UI is not visible.
