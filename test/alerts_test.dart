@@ -32,6 +32,34 @@ void main() {
     }
   });
 
+  test('daily salawat reminder uses the chosen phrase and local time', () {
+    final settings = Settings()
+      ..salawatReminderEnabled = true
+      ..salawatReminderMinute = 9 * 60 + 15
+      ..salawatPhraseIndex = 1;
+    final now = tz.TZDateTime(tz.getLocation('Africa/Cairo'), 2026, 12, 26, 8);
+    final events = buildAlertEvents(settings, now);
+    final reminder = events.firstWhere((event) => event.id == 4000);
+
+    expect(reminder.salawat, isTrue);
+    expect(reminder.azkar, isFalse);
+    expect(reminder.at.hour, 9);
+    expect(reminder.at.minute, 15);
+    expect(reminder.body, 'اللهم صلِّ وسلم على سيدنا محمد');
+    expect(reminder.at.location.name, 'Africa/Cairo');
+  });
+
+  test('salawat reminder schedules the next day after its daily time', () {
+    final settings = Settings()
+      ..salawatReminderEnabled = true
+      ..salawatReminderMinute = 8 * 60;
+    final now = tz.TZDateTime(tz.getLocation('Africa/Cairo'), 2026, 12, 26, 8, 1);
+    final events = buildAlertEvents(settings, now);
+    final reminder = events.firstWhere((event) => event.salawat);
+    expect(reminder.at.day, 27);
+    expect(reminder.at.hour, 8);
+  });
+
   test('disabling prayer and adhkar reminders produces no events', () {
     final settings = Settings();
     final now = tz.TZDateTime(tz.getLocation('Africa/Cairo'), 2026, 12, 26);
