@@ -11,6 +11,7 @@ import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:geolocator/geolocator.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:file_picker/file_picker.dart';
 
 import 'prayer.dart';
 import 'store.dart';
@@ -1131,6 +1132,56 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
     await voiceLibrary.stop();
   }
 
+
+  Future<void> exportLocalBackup() async {
+    try {
+      final contents = await widget.store.exportBackup();
+      final destination = await FilePicker.platform.saveFile(
+        fileName: 'adhkari-backup.json',
+        type: FileType.custom,
+        allowedExtensions: ['json'],
+      );
+      if (destination == null) return;
+      await File(destination).writeAsString(contents, flush: true);
+      message(tr('تم حفظ النسخة الاحتياطية على جهازك.',
+          'Backup saved on your device.'));
+    } catch (_) {
+      message(tr('تعذر حفظ النسخة الاحتياطية.',
+          'Could not save the backup.'));
+    }
+  }
+
+  Future<void> importLocalBackup() async {
+    try {
+      final picked = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['json'],
+        withData: true,
+      );
+      if (picked == null) return;
+      final file = picked.files.single;
+      final bytes = file.bytes;
+      if (bytes == null || bytes.length > 20 * 1024 * 1024) {
+        throw const FormatException('Invalid backup size');
+      }
+      final contents = utf8.decode(bytes, allowMalformed: false);
+      await widget.store.importBackup(contents);
+      s.load((await widget.store.read()).toJson());
+      await save();
+      if (mounted) {
+        message(tr('تم استيراد النسخة الاحتياطية. راجع إعداداتك.',
+            'Backup imported. Review your settings.'));
+        setState(() {});
+      }
+    } on FormatException {
+      message(tr('ملف النسخة الاحتياطية غير صالح أو غير مدعوم.',
+          'The backup file is invalid or unsupported.'));
+    } catch (_) {
+      message(tr('تعذر استيراد النسخة الاحتياطية.',
+          'Could not import the backup.'));
+    }
+  }
+
   void settingsPage() {
     Navigator.of(ui).push(
       MaterialPageRoute<void>(
@@ -1182,6 +1233,25 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
                         changed();
                       },
                     ),
+                  ),
+                  const Divider(),
+                  ListTile(
+                    leading: const Icon(Icons.backup_outlined),
+                    title: Text(tr('تصدير نسخة احتياطية',
+                        'Export local backup')),
+                    subtitle: Text(tr(
+                        'يحفظ الإعدادات والتقدم والمفضلة في ملف JSON على جهازك.',
+                        'Saves settings, progress and favorites to a JSON file on your device.')),
+                    onTap: exportLocalBackup,
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.restore_outlined),
+                    title: Text(tr('استيراد نسخة احتياطية',
+                        'Import local backup')),
+                    subtitle: Text(tr(
+                        'تحقق من الملف قبل استبدال البيانات المحلية الحالية.',
+                        'The file is validated before replacing current local data.')),
+                    onTap: importLocalBackup,
                   ),
                   Text(tr('حجم الخط', 'Text size')),
                   Slider(
