@@ -661,7 +661,12 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
     final next = _favorites.toggle(selectedSurah);
     try {
       await widget.store.writeSection('quranFavorites', jsonEncode(next.toJson()));
-      if (mounted) setState(() => _favorites = next);
+      if (mounted) setState(() {
+        _favorites = next;
+        if (_showFavoritesOnly && !next.contains(selectedSurah)) {
+          _showFavoritesOnly = false;
+        }
+      });
     } catch (_) {
       msg(tr('تعذر حفظ المفضلة على الجهاز.', 'Could not save favorites on this device.'));
     }
