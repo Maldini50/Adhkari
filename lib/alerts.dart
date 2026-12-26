@@ -302,8 +302,9 @@ class Alerts {
                       ? null
                       : UriAndroidNotificationSound(
                           'content://com.adhkari.adhkari.adhan/$voice'),
-                  styleInformation: mosqueImage == null || e.azkar
-                      ? null
+                  styleInformation:
+                      mosqueImage == null || e.azkar || e.salawat
+                          ? null
                       : BigPictureStyleInformation(
                           FilePathAndroidBitmap(mosqueImage),
                           largeIcon: FilePathAndroidBitmap(mosqueImage),
