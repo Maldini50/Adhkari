@@ -134,13 +134,17 @@ void main() {
         tz.TZDateTime(tz.getLocation('Africa/Cairo'), 2026, 12, 26, 0);
     final events = buildAlertEvents(settings, now);
 
-    // Salat.values is ordered Fajr, Dhuhr, Asr, Maghrib, Isha.
-    // Asr's alert is ID 1004; Maghrib's advance reminder is ID 1007.
-    expect(events.map((event) => event.id), contains(1004));
-    expect(events.map((event) => event.id), contains(1007));
-    expect(events.map((event) => event.id), isNot(contains(1000)));
-    expect(events.map((event) => event.id), isNot(contains(1001)));
-    expect(events.length, 2);
+    // The planner schedules six days ahead. Only Asr alerts and Maghrib
+    // advance reminders should exist on each of those days.
+    final expectedIds = {
+      for (var day = 0; day < 6; day++) ...{
+        1000 + day * 10 + Salat.asr.index * 2,
+        1000 + day * 10 + Salat.maghrib.index * 2 + 1,
+      },
+    };
+    expect(events.map((event) => event.id).toSet(), expectedIds);
+    expect(events, hasLength(12));
+    expect(events.every((event) => !event.azkar), isTrue);
   });
 
   test('after-prayer adhkar ignore invalid non-zero sentinel values', () {
