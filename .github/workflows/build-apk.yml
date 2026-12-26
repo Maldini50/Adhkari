@@ -96,7 +96,8 @@ jobs:
             set -eu
             adb wait-for-device
             adb shell getprop sys.boot_completed | grep -q 1
-            adb logcat -c
+            # A fresh emulator has a clean session log; clearing all buffers can fail
+            # on hosted Android images because the kernel buffer is not writable.
 
             echo "Emulator boot completed; starting the in-app Quran playback integration test."
 
