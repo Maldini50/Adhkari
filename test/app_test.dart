@@ -44,4 +44,15 @@ void main() {
     expect(restored.theme, 'dark');
     expect(restored.advance, 15);
   });
+  test('loading built-in city settings clears a previous custom city', () {
+    final restored = Settings()
+      ..customCity = const City('مدينة مخصصة', 'Custom City', 25, 30,
+          'Africa/Cairo');
+
+    restored.load(Settings().toJson());
+
+    expect(restored.customCity, isNull);
+    expect(restored.city.en, 'Cairo');
+  });
+
 }
