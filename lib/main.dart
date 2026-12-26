@@ -1783,7 +1783,7 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
                             leading: const Icon(Icons.schedule_rounded),
                             title: Text(tr('وقت التذكير اليومي', 'Daily reminder time')),
                             subtitle: Text(
-                              '\${(s.salawatReminderMinute ~/ 60).toString().padLeft(2, '0')}:\${(s.salawatReminderMinute % 60).toString().padLeft(2, '0')}',
+                              '${(s.salawatReminderMinute ~/ 60).toString().padLeft(2, '0')}:${(s.salawatReminderMinute % 60).toString().padLeft(2, '0')}',
                             ),
                             trailing: const Icon(Icons.edit_rounded),
                             onTap: () async {
