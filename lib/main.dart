@@ -1754,52 +1754,46 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
                             Expanded(child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(tr('الصلاة على النبي ﷺ', 'Salawat reminder'),
+                                Text(tr('صلِّ على محمد ﷺ', 'Send blessings upon Muhammad ﷺ'),
                                     style: Theme.of(ctx).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                                Text(tr('تذكير يومي مع إمكانية التكرار كل 5 دقائق', 'A daily reminder with optional 5-minute repeats')),
+                                Text(tr('ابدأ جلسة تذكير الآن، وتتوقف تلقائيًا بعد المدة.', 'Start a reminder session now; it stops automatically when time is up.')),
                               ],
                             )),
-                            Switch(
-                              value: s.salawatReminderEnabled,
-                              onChanged: (value) async {
-                                if (value) {
-                                  final allowed = await widget.alerts.permission();
-                                  if (!allowed) {
-                                    message(tr('اسمح بإشعارات التطبيق من إعدادات الجهاز أولًا', 'Allow app notifications in device settings first'));
-                                    return;
-                                  }
-                                  final exact = await widget.alerts.exactPermission();
-                                  if (!exact) {
-                                    message(tr('قد يصل التذكير متأخرًا دون صلاحية المنبه الدقيق', 'The reminder may be delayed without exact-alarm permission'));
-                                  }
-                                }
-                                s.salawatReminderEnabled = value;
-                                await changed();
-                              },
+                            Icon(
+                              s.salawatReminderEnabled &&
+                                      (s.salawatSessionEndMillis ?? 0) >
+                                          DateTime.now().millisecondsSinceEpoch
+                                  ? Icons.notifications_active_rounded
+                                  : Icons.notifications_off_outlined,
+                              color: Theme.of(ctx).colorScheme.primary,
                             ),
                           ]),
-                          ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: const Icon(Icons.schedule_rounded),
-                            title: Text(tr('وقت التذكير اليومي', 'Daily reminder time')),
-                            subtitle: Text(
-                              "${(s.salawatReminderMinute ~/ 60).toString().padLeft(2, '0')}:${(s.salawatReminderMinute % 60).toString().padLeft(2, '0')}",
+                          const SizedBox(height: 16),
+                          Text(tr('ذكّرني كل كام؟', 'How often should I be reminded?'),
+                              style: Theme.of(ctx).textTheme.labelLarge),
+                          const SizedBox(height: 8),
+                          DropdownButtonFormField<int>(
+                            value: s.salawatIntervalMinutes,
+                            isExpanded: true,
+                            decoration: const InputDecoration(
+                              border: OutlineInputBorder(),
+                              prefixIcon: Icon(Icons.repeat_rounded),
                             ),
-                            trailing: const Icon(Icons.edit_rounded),
-                            onTap: () async {
-                              final picked = await showTimePicker(
-                                context: ctx,
-                                initialTime: TimeOfDay(
-                                  hour: s.salawatReminderMinute ~/ 60,
-                                  minute: s.salawatReminderMinute % 60,
+                            items: [
+                              for (final minutes in [1, 2, 5, 10, 15])
+                                DropdownMenuItem(
+                                  value: minutes,
+                                  child: Text(tr('كل $minutes دقيقة', 'Every $minutes minutes')),
                                 ),
-                              );
-                              if (picked == null) return;
-                              s.salawatReminderMinute = picked.hour * 60 + picked.minute;
+                            ],
+                            onChanged: (value) async {
+                              if (value == null) return;
+                              s.salawatIntervalMinutes = value;
                               await changed();
                             },
                           ),
-                          Text(tr('مدة التذكير المتكرر', 'Repeat reminder duration'),
+                          const SizedBox(height: 14),
+                          Text(tr('الجلسة تستمر قد إيه؟', 'How long should the session last?'),
                               style: Theme.of(ctx).textTheme.labelLarge),
                           const SizedBox(height: 8),
                           DropdownButtonFormField<int>(
@@ -1807,23 +1801,17 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
                             isExpanded: true,
                             decoration: InputDecoration(
                               border: const OutlineInputBorder(),
-                              prefixIcon: const Icon(Icons.repeat_rounded),
-                              helperText: s.salawatRepeatMinutes == 0
-                                  ? tr(
-                                      'إشعار واحد في الموعد المحدد.',
-                                      'One notification at the selected time.',
-                                    )
-                                  : tr(
-                                      'كل 5 دقائق · ' + (((s.salawatRepeatMinutes ~/ 5) + 1).toString()) + ' إشعارات خلال ' + s.salawatRepeatMinutes.toString() + ' دقيقة.',
-                                      'Every 5 minutes · ' + (((s.salawatRepeatMinutes ~/ 5) + 1).toString()) + ' notifications over ' + s.salawatRepeatMinutes.toString() + ' minutes.',
-                                    ),
+                              prefixIcon: const Icon(Icons.hourglass_bottom_rounded),
+                              helperText: tr(
+                                'بعد انتهاء المدة، التذكيرات تتوقف تلقائيًا.',
+                                'Reminders stop automatically when the duration ends.',
+                              ),
                             ),
                             items: [
-                              DropdownMenuItem(value: 0, child: Text(tr('مرة واحدة فقط', 'Once only'))),
-                              for (var minutes in [5, 10, 15, 20, 25, 30])
+                              for (final minutes in [5, 10, 15, 20, 25, 30])
                                 DropdownMenuItem(
                                   value: minutes,
-                                  child: Text(tr('لمدة $minutes دقيقة', 'For $minutes minutes')),
+                                  child: Text(tr('$minutes دقائق', '$minutes minutes')),
                                 ),
                             ],
                             onChanged: (value) async {
@@ -1833,9 +1821,76 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
                             },
                           ),
                           const SizedBox(height: 12),
-                          Text(tr('صيغة التذكير', 'Reminder wording'),
+                          Text(tr('صيغة الإشعار', 'Notification wording'),
                               style: Theme.of(ctx).textTheme.labelLarge),
                           const SizedBox(height: 8),
+                          DropdownButtonFormField<int>(
+                            value: s.salawatPhraseIndex.clamp(0, salawatPhrasesAr.length - 1),
+                            isExpanded: true,
+                            decoration: const InputDecoration(border: OutlineInputBorder()),
+                            items: [
+                              for (var i = 0; i < salawatPhrasesAr.length; i++)
+                                DropdownMenuItem(
+                                  value: i,
+                                  child: Text(ar ? salawatPhrasesAr[i] : salawatPhrasesEn[i],
+                                      maxLines: 2, overflow: TextOverflow.ellipsis),
+                                ),
+                            ],
+                            onChanged: (value) async {
+                              if (value == null) return;
+                              s.salawatPhraseIndex = value;
+                              await changed();
+                            },
+                          ),
+                          const SizedBox(height: 16),
+                          if (s.salawatReminderEnabled &&
+                              (s.salawatSessionEndMillis ?? 0) >
+                                  DateTime.now().millisecondsSinceEpoch)
+                            SizedBox(
+                              width: double.infinity,
+                              child: FilledButton.icon(
+                                onPressed: () async {
+                                  s.salawatReminderEnabled = false;
+                                  s.salawatSessionEndMillis = null;
+                                  await changed();
+                                  message(tr('تم إيقاف التذكير.', 'Reminder session stopped.'));
+                                },
+                                icon: const Icon(Icons.stop_circle_outlined),
+                                label: Text(tr('إيقاف التذكير', 'Stop reminders')),
+                              ),
+                            )
+                          else
+                            SizedBox(
+                              width: double.infinity,
+                              child: FilledButton.icon(
+                                onPressed: () async {
+                                  final allowed = await widget.alerts.permission();
+                                  if (!allowed) {
+                                    message(tr('اسمح بإشعارات التطبيق من إعدادات الجهاز أولًا', 'Allow app notifications in device settings first'));
+                                    return;
+                                  }
+                                  await widget.alerts.exactPermission();
+                                  s.salawatReminderEnabled = true;
+                                  s.salawatSessionEndMillis =
+                                      DateTime.now().add(Duration(minutes: s.salawatRepeatMinutes)).millisecondsSinceEpoch;
+                                  await changed();
+                                  message(tr('بدأت جلسة الصلاة على النبي ﷺ، وستتوقف تلقائيًا.', 'Salawat reminder session started and will stop automatically.'));
+                                },
+                                icon: const Icon(Icons.play_arrow_rounded),
+                                label: Text(tr('ابدأ التذكير الآن', 'Start reminders now')),
+                              ),
+                            ),
+                          const SizedBox(height: 8),
+                          OutlinedButton.icon(
+                            onPressed: () => widget.alerts.previewSalawat(s),
+                            icon: const Icon(Icons.notifications_active_outlined),
+                            label: Text(tr('جرّب الإشعار الآن', 'Preview notification')),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
                           DropdownButtonFormField<int>(
                             value: s.salawatPhraseIndex.clamp(0, salawatPhrasesAr.length - 1),
                             isExpanded: true,
