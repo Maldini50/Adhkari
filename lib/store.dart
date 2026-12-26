@@ -143,7 +143,8 @@ class Settings {
     salawatRepeatMinutes = 1440;
     final rawSalawatInterval = j['salawatIntervalMinutes'];
     salawatIntervalMinutes = rawSalawatInterval is int &&
-            const [5, 10, 15].contains(rawSalawatInterval)
+            rawSalawatInterval >= 1 &&
+            rawSalawatInterval <= 1440
         ? rawSalawatInterval
         : 5;
     // The recurring reminder stays enabled until the user turns it off.
