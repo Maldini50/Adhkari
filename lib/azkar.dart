@@ -36,6 +36,7 @@ class AzkarFavorites {
   Future<void> load() async {
     final raw = await store.readSection('azkarFavorites');
     if (raw == null) return;
+    keys.clear();
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! List) return;
@@ -63,6 +64,7 @@ class AzkarProgress {
   Future<void> load() async {
     final raw = await store.readSection('azkar');
     if (raw == null) return;
+    days = {};
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! Map) return;
