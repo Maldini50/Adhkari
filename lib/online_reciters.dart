@@ -208,14 +208,22 @@ class _OnlineRecitersCardState extends State<OnlineRecitersCard> {
       final medium = files['mp3_64'];
       final originalUrl = original is Map ? original['url'] : null;
       final mediumUrl = medium is Map ? medium['url'] : null;
-      final url = originalUrl is String && originalUrl.isNotEmpty
-          ? originalUrl
-          : mediumUrl;
-      final audioUri = url is String ? Uri.tryParse(url) : null;
-      if (audioUri == null ||
-          audioUri.scheme != 'https' ||
-          audioUri.host.isEmpty) {
-        throw const FormatException('Invalid audio URL');
+      Uri? trustedAudioUri;
+      // Prefer the highest-quality stream, but fall back when its URL is
+      // present yet malformed (not merely when the field is missing).
+      for (final candidate in [originalUrl, mediumUrl]) {
+        if (candidate is! String || candidate.trim().isEmpty) continue;
+        final parsed = Uri.tryParse(candidate.trim());
+        if (parsed != null &&
+            parsed.scheme == 'https' &&
+            parsed.host.isNotEmpty) {
+          trustedAudioUri = parsed;
+          break;
+        }
+      }
+      final audioUri = trustedAudioUri;
+      if (audioUri == null) {
+        throw const FormatException('No valid HTTPS audio URL');
       }
       if (!mounted || requestId != _playRequest) return;
       await widget.onPlay(audioUri.toString());
