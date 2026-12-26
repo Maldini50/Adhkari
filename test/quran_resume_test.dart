@@ -40,4 +40,17 @@ void main() {
       throwsFormatException,
     );
   });
+
+  test('clamps saved seek position to the current audio duration', () {
+    const point = QuranResumePoint(
+      reciterId: 'reader-1',
+      surah: 18,
+      positionMilliseconds: 125000,
+    );
+
+    expect(point.positionForDuration(null), 125000);
+    expect(point.positionForDuration(90000), 89999);
+    expect(point.positionForDuration(0), 0);
+  });
+
 }
