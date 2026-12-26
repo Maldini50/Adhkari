@@ -26,6 +26,24 @@ class Voice {
       );
 }
 
+bool hasAudioSignature(String extension, List<int> header) {
+  final ext = extension.toLowerCase();
+  if (ext == 'ogg') {
+    return header.length >= 4 &&
+        header[0] == 0x4f && header[1] == 0x67 &&
+        header[2] == 0x67 && header[3] == 0x53; // OggS
+  }
+  if (ext == 'mp3') {
+    if (header.length >= 3 &&
+        header[0] == 0x49 && header[1] == 0x44 && header[2] == 0x33) {
+      return true; // ID3
+    }
+    return header.length >= 2 && header[0] == 0xff &&
+        (header[1] & 0xe0) == 0xe0; // MPEG audio frame sync
+  }
+  return false;
+}
+
 class VoiceLibrary {
   final AudioPlayer player = AudioPlayer();
   static const channel = MethodChannel('adhkari/voices');
@@ -176,6 +194,11 @@ class VoiceLibrary {
         await sink.close();
       }
       if (size == 0) throw const FormatException('Empty audio file');
+      final header = await part.openRead(0, 4).fold<List<int>>(
+          <int>[], (bytes, chunk) => bytes..addAll(chunk));
+      if (!hasAudioSignature(metadata['extension']!, header)) {
+        throw const FormatException('Downloaded file is not a valid audio recording');
+      }
       await part.rename(target.path);
       part = null;
       await channel.invokeMethod<void>('grant', voice.id);
