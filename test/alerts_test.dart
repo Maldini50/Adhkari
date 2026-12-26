@@ -112,6 +112,24 @@ void main() {
     expect(morning.at.minute, 5);
   });
 
+  test('prayer alerts use the selected city local date and DST offset', () {
+    final settings = Settings()
+      ..customCity = const City('لندن', 'London', 51.5074, -0.1278,
+          'Europe/London')
+      ..alerts = {for (final p in Salat.values) p: false}
+      ..alerts[Salat.fajr] = true;
+    final now =
+        tz.TZDateTime(tz.getLocation('Europe/London'), 2026, 3, 28, 23, 30);
+    final events = buildAlertEvents(settings, now);
+    final nextFajr = events.firstWhere((event) => event.id == 1010);
+
+    expect(nextFajr.at.location.name, 'Europe/London');
+    expect(nextFajr.at.year, 2026);
+    expect(nextFajr.at.month, 3);
+    expect(nextFajr.at.day, 29);
+    expect(nextFajr.at.timeZoneOffset, const Duration(hours: 1));
+  });
+
   test('daily adhkar reminder keeps its local wall-clock time across DST', () {
     final settings = Settings()
       ..customCity = const City('لندن', 'London', 51.5074, -0.1278,
