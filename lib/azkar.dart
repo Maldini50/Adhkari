@@ -145,7 +145,12 @@ class AzkarProgress {
     return total;
   }
   Future<void> set(String key, int n) async {
-    (days[today] ??= {})[key] = n;
+    if (key.isEmpty) {
+      throw ArgumentError.value(key, 'key', 'Must not be empty');
+    }
+    // Keep persisted counters valid even when this API is called outside
+    // the screen (for example by imports, tests, or future features).
+    (days[today] ??= {})[key] = n < 0 ? 0 : n;
     await store.writeSection('azkar', jsonEncode(days));
   }
 }
