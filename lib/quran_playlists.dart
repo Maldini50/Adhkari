@@ -1,13 +1,32 @@
 import 'dart:convert';
 
 import 'store.dart';
+
 /// Versioned, validated data model for user-created multi-surah playlists.
+/// The chapter list is copied and exposed as unmodifiable so callers cannot
+/// mutate a saved playlist without going through its explicit operations.
 class QuranPlaylist {
   final String id;
   final String name;
   final List<int> surahs;
 
-  const QuranPlaylist({required this.id, required this.name, required this.surahs});
+  QuranPlaylist({
+    required String id,
+    required String name,
+    required List<int> surahs,
+  })  : id = id.trim(),
+        name = name.trim(),
+        surahs = List<int>.unmodifiable(surahs) {
+    if (this.id.isEmpty || this.name.isEmpty) {
+      throw const FormatException('Playlist ID and name must not be empty');
+    }
+    for (final surah in this.surahs) {
+      _validateSurah(surah);
+    }
+    if (this.surahs.toSet().length != this.surahs.length) {
+      throw const FormatException('A playlist cannot contain duplicate surahs');
+    }
+  }
 
   QuranPlaylist add(int surah) {
     _validateSurah(surah);
@@ -19,7 +38,10 @@ class QuranPlaylist {
       id: id, name: name, surahs: surahs.where((value) => value != surah).toList());
 
   QuranPlaylist reorder(int oldIndex, int newIndex) {
-    if (oldIndex < 0 || oldIndex >= surahs.length || newIndex < 0 || newIndex >= surahs.length) {
+    if (oldIndex < 0 ||
+        oldIndex >= surahs.length ||
+        newIndex < 0 ||
+        newIndex >= surahs.length) {
       throw RangeError('Playlist reorder index is out of range');
     }
     final next = [...surahs];
@@ -29,27 +51,39 @@ class QuranPlaylist {
   }
 
   Map<String, dynamic> toJson() => {
-    'version': 1, 'id': id, 'name': name, 'surahs': surahs,
-  };
+        'version': 1,
+        'id': id,
+        'name': name,
+        'surahs': surahs,
+      };
 
   factory QuranPlaylist.fromJson(Map<String, dynamic> json) {
     final id = json['id'];
     final name = json['name'];
     final raw = json['surahs'];
-    if (json['version'] != 1 || id is! String || id.trim().isEmpty ||
-        name is! String || name.trim().isEmpty || raw is! List ||
+    if (json['version'] != 1 ||
+        id is! String ||
+        id.trim().isEmpty ||
+        name is! String ||
+        name.trim().isEmpty ||
+        raw is! List ||
         raw.any((value) => value is! int || value < 1 || value > 114) ||
         raw.toSet().length != raw.length) {
       throw const FormatException('Invalid Quran playlist');
     }
-    return QuranPlaylist(id: id, name: name.trim(), surahs: raw.cast<int>());
+    return QuranPlaylist(
+      id: id,
+      name: name,
+      surahs: raw.cast<int>(),
+    );
   }
 }
 
 void _validateSurah(int surah) {
-  if (surah < 1 || surah > 114) throw RangeError.range(surah, 1, 114, 'surah');
+  if (surah < 1 || surah > 114) {
+    throw RangeError.range(surah, 1, 114, 'surah');
+  }
 }
-
 
 /// Local persistence for named playlists. Data stays in the app's SQLite sections.
 class QuranPlaylistLibrary {
@@ -60,7 +94,8 @@ class QuranPlaylistLibrary {
     final raw = await store.readSection('quranPlaylists');
     if (raw == null) return [];
     final decoded = jsonDecode(raw);
-    if (decoded is! Map<String, dynamic> || decoded['version'] != 1 ||
+    if (decoded is! Map<String, dynamic> ||
+        decoded['version'] != 1 ||
         decoded['items'] is! List) {
       throw const FormatException('Invalid Quran playlist library');
     }
@@ -70,7 +105,7 @@ class QuranPlaylistLibrary {
     if (items.map((item) => item.id).toSet().length != items.length) {
       throw const FormatException('Duplicate playlist ID');
     }
-    return items;
+    return List<QuranPlaylist>.unmodifiable(items);
   }
 
   Future<void> save(List<QuranPlaylist> playlists) async {
@@ -84,7 +119,6 @@ class QuranPlaylistLibrary {
     }));
   }
 }
-
 
 /// A validated bookmark for resuming a named multi-surah audio playlist.
 class QuranPlaylistResumePoint {
