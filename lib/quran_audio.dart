@@ -630,9 +630,13 @@ class QuranAudioPlayer {
 
   Future<bool> play(Ayah a) async {
     _retryPlayback = () => play(a);
-    // A single-ayah tap must not overwrite a previous surah bookmark.
+    // A single-ayah tap must not leave an older playlist bookmark taking
+    // precedence when the user later chooses Continue.
     _clearResumeContext();
     _clearPlaylistResumeContext();
+    try {
+      await store.writeSection('quranPlaylistResume', '{}');
+    } catch (_) {}
     try {
       final savedOnlineRecitation = await store.readSection('onlineRecitation');
       if (savedOnlineRecitation != null &&
@@ -733,6 +737,10 @@ class QuranAudioPlayer {
     Duration initialPosition = Duration.zero,
   }) async {
     _lastKnownPosition = initialPosition;
+    _clearPlaylistResumeContext();
+    try {
+      await store.writeSection('quranPlaylistResume', '{}');
+    } catch (_) {}
     _retryPlayback = () => playSurah(
           reciter,
           surah,
@@ -820,7 +828,10 @@ class QuranAudioPlayer {
           ),
         );
       }
-      if (sources.isEmpty) return false;
+      if (sources.isEmpty) {
+        _clearPlaylistResumeContext();
+        return false;
+      }
       await player.setAudioSources(
         sources,
         initialPosition: initialPosition,
@@ -932,6 +943,7 @@ class QuranAudioPlayer {
       _startPlayback();
       return true;
     } catch (_) {
+      _clearPlaylistResumeContext();
       return false;
     }
   }
@@ -948,6 +960,9 @@ class QuranAudioPlayer {
     };
     _clearResumeContext();
     _clearPlaylistResumeContext();
+    try {
+      await store.writeSection('quranPlaylistResume', '{}');
+    } catch (_) {}
     final uri = Uri.tryParse(url);
     if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
       throw const FormatException('Invalid audio URL');
