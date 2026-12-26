@@ -77,9 +77,6 @@ jobs:
           flutter-version: '3.50.4'
           cache: true
 
-      - name: Install integration-test dependencies
-        run: flutter pub get
-
       - name: Download release APK
         uses: actions/download-artifact@v4
         with:
@@ -106,13 +103,15 @@ jobs:
           profile: pixel_2
           emulator-options: -no-window -no-boot-anim -gpu swiftshader_indirect
           emulator-boot-timeout: 900
-          disable-animations: true
+          # Avoid the action's extra ADB settings writes: on the slow TCG
+          # fallback they can hit a transient broken pipe after boot.
+          disable-animations: false
           script: |
             set -euo pipefail
+            adb wait-for-device
+            adb shell getprop sys.boot_completed | grep -q 1
             adb logcat -c
 
-            # Verify the exact MP3Quran API route used by the app and fetch
-            # real audio bytes from its trusted CDN (not just an HTTP page).
             AUDIO_JSON="$(curl --fail --silent --show-error \
               'https://api.mp3quran.net/v4/recitations/mahmoud-husary/r1/surahs/1')"
             AUDIO_URL="$(printf '%s' "$AUDIO_JSON" | python3 -c \
@@ -127,8 +126,6 @@ jobs:
             test "$AUDIO_BYTES" -ge 1024
             echo "MP3Quran audio stream returned $AUDIO_BYTES bytes from the trusted CDN."
 
-            # flutter drive builds, installs and launches the instrumented app
-            # itself; do not depend on the separate release APK artifact path.
             flutter drive \
               --driver=test_driver/integration_test.dart \
               --target=integration_test/quran_audio_test.dart
