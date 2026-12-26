@@ -121,6 +121,23 @@ void main() {
       expect(settings.reminders[Salat.fajr], isTrue);
     });
 
+    test('ignores damaged custom sound entries and invalid city index', () {
+      final settings = Settings()
+        ..load({
+          ...Settings().toJson(),
+          'city': 'unknown',
+          'voices': [
+            {'id': 'valid', 'name': 'My adhan', 'extension': 'mp3'},
+            {'id': '', 'name': 'Broken', 'extension': 'mp3'},
+            {'id': 'bad-ext', 'name': 'Broken', 'extension': '../mp3'},
+            'not-a-voice',
+          ],
+        });
+
+      expect(settings.cityIndex, 0);
+      expect(settings.voices.map((voice) => voice.id), ['valid']);
+    });
+
     test('uses safe defaults for non-finite or wrongly typed settings', () {
       final settings = Settings()
         ..load({
