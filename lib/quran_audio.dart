@@ -1218,7 +1218,6 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
                     onPressed: () async {
                       final chapter = widget.corpus.surahs[selectedSurah - 1];
                       _playingSurah = selectedSurah;
-                      _bookmarkEnabled = true;
                       final ok = await audio.playSurah(
                           cat.current!, selectedSurah, chapter.count);
                       if (!ok) msg(tr('لا توجد آيات صوتية متاحة لهذه السورة. أضف روابط أو ملفات مرخصة أولًا.',
@@ -1264,7 +1263,6 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
                           leading: IconButton(
                             tooltip: tr('تشغيل القائمة', 'Play playlist'),
                             onPressed: cat.current == null ? null : () async {
-                              _bookmarkEnabled = false;
                               final ok = await audio.playPlaylist(cat.current!, playlist, widget.corpus);
                               if (!ok) {
                                 msg(tr('لا توجد تسجيلات متاحة في هذه القائمة لهذا القارئ.', 'No available recordings in this playlist for this reciter.'));
@@ -1309,7 +1307,6 @@ class _QuranAudioPageState extends State<QuranAudioPage> {
                 ar: widget.ar,
                 surahNumber: selectedSurah,
                 onPlay: (url) {
-                  _bookmarkEnabled = false;
                   return audio.playRemote(url);
                 },
                 onRecitationSelected: (code) =>
