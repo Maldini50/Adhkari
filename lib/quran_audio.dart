@@ -550,12 +550,12 @@ class QuranAudioPlayer {
 
   Future<bool> playSurah(Reciter reciter, int surah, int verseCount) async {
     try {
-      _setResumeContext(reciter, surah);
       final catalog = AudioCatalog(store);
       await catalog.load();
       final localFile = await catalog.localSurah(reciter, surah);
       if (localFile != null) {
         await player.setAudioSource(AudioSource.file(localFile, tag: MediaItem(id: 'surah-$surah', album: 'القرآن الكريم', title: 'سورة $surah')));
+        _setResumeContext(reciter, surah);
         await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
         unawaited(player.play().catchError((Object _) {}));
         return true;
@@ -565,6 +565,7 @@ class QuranAudioPlayer {
         final uri = Uri.tryParse(fullSurahUrl);
         if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) return false;
         await player.setAudioSource(AudioSource.uri(uri, tag: MediaItem(id: 'surah-$surah', album: 'القرآن الكريم', title: 'سورة $surah')));
+        _setResumeContext(reciter, surah);
         await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
         unawaited(player.play().catchError((Object _) {}));
         return true;
@@ -585,6 +586,7 @@ class QuranAudioPlayer {
       }
       if (sources.isEmpty) return false;
       await player.setAudioSources(sources);
+      _setResumeContext(reciter, surah);
       await player.setLoopMode(looping ? LoopMode.one : LoopMode.off);
       unawaited(player.play().catchError((Object _) {}));
       return true;
