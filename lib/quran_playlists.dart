@@ -1,4 +1,6 @@
 import 'dart:convert';
+
+import 'store.dart';
 /// Versioned, validated data model for user-created multi-surah playlists.
 class QuranPlaylist {
   final String id;
@@ -51,11 +53,11 @@ void _validateSurah(int surah) {
 
 /// Local persistence for named playlists. Data stays in the app's SQLite sections.
 class QuranPlaylistLibrary {
-  final dynamic store;
+  final LocalStore store;
   QuranPlaylistLibrary(this.store);
 
   Future<List<QuranPlaylist>> load() async {
-    final raw = await store.readSection('quranPlaylists') as String?;
+    final raw = await store.readSection('quranPlaylists');
     if (raw == null) return [];
     final decoded = jsonDecode(raw);
     if (decoded is! Map<String, dynamic> || decoded['version'] != 1 ||
