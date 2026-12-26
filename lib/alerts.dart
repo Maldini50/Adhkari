@@ -102,7 +102,7 @@ List<AlertEvent> buildAlertEvents(Settings s, tz.TZDateTime now) {
     if (d == 0 && s.salawatReminderEnabled && s.salawatSessionEndMillis != null) {
       final endAt = tz.TZDateTime.fromMillisecondsSinceEpoch(
           location, s.salawatSessionEndMillis!);
-      final interval = const [1, 2, 5, 10, 15].contains(s.salawatIntervalMinutes)
+      final interval = const [5, 10, 15].contains(s.salawatIntervalMinutes)
           ? s.salawatIntervalMinutes
           : 5;
       final phrases = ar ? salawatPhrasesAr : salawatPhrasesEn;
@@ -112,7 +112,7 @@ List<AlertEvent> buildAlertEvents(Settings s, tz.TZDateTime now) {
       // automatically at the selected end time.
       var at = now.add(Duration(minutes: interval));
       var index = 0;
-      while (!at.isAfter(endAt) && index < 31) {
+      while (!at.isAfter(endAt) && index < 289) {
         if (at.isAfter(now)) {
           events.add(AlertEvent(
             5000 + index,
