@@ -441,10 +441,15 @@ class QuranAudioPlayer {
         player.processingState == ProcessingState.idle) {
       return;
     }
+    // A completed recording should resume from its beginning next time,
+    // not from its final millisecond where playback immediately ends again.
+    final position = player.processingState == ProcessingState.completed
+        ? Duration.zero
+        : player.position;
     final point = QuranResumePoint(
       reciterId: reciterId,
       surah: surah,
-      positionMilliseconds: player.position.inMilliseconds,
+      positionMilliseconds: position.inMilliseconds,
     );
     try {
       await store.writeSection('quranResume', jsonEncode(point.toJson()));
