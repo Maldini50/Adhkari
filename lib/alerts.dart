@@ -64,9 +64,11 @@ List<AlertEvent> buildAlertEvents(Settings s, tz.TZDateTime now) {
           events.add(AlertEvent(
               1000 + d * 10 + p.index * 2 + k,
               at,
-              name,
               k == 0
-                  ? (ar ? 'حان وقت الصلاة' : 'Prayer time')
+                  ? (ar ? 'حان الآن وقت أذان $name' : "It's time for the $name adhan")
+                  : name,
+              k == 0
+                  ? (ar ? 'حان الآن وقت الصلاة' : 'It is now prayer time')
                   : (ar ? 'اقترب موعد الصلاة' : 'Prayer is approaching'),
               voice: k == 0 ? s.selectedVoices[p] : null));
         }
