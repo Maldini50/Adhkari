@@ -92,28 +92,59 @@ class Settings {
         zone,
       );
     }
-    language = j['language'] ?? 'ar';
-    theme = j['theme'] ?? 'system';
+    language = j['language'] == 'en' ? 'en' : 'ar';
+    theme = const ['light', 'dark', 'system'].contains(j['theme'])
+        ? j['theme'] as String
+        : 'system';
     method = CalculationMethod.values.firstWhere(
       (v) => v.name == j['method'],
       orElse: () => CalculationMethod.egyptian,
     );
     madhab = j['madhab'] == 'hanafi' ? Madhab.hanafi : Madhab.shafi;
-    textScale = (j['scale'] as num? ?? 1).toDouble();
-    advance = j['advance'] ?? 10;
-    hijriAdjustment = (j['hijriAdjustment'] as int? ?? 0).clamp(-2, 2);
-    imsakMinutes = (j['imsakMinutes'] as int? ?? 10).clamp(0, 30);
-    suhurMinutes = (j['suhurMinutes'] as int? ?? 45).clamp(5, 180);
-    suhurAlert = j['suhurAlert'] ?? false;
-    azkarReminders = Map<String, int>.from(j['azkarReminders'] ?? {});
+    final rawScale = j['scale'];
+    textScale = rawScale is num && rawScale.isFinite
+        ? rawScale.toDouble().clamp(0.8, 1.6).toDouble()
+        : 1.0;
+    final rawAdvance = j['advance'];
+    advance = rawAdvance is int ? rawAdvance.clamp(0, 60) : 10;
+    final rawHijriAdjustment = j['hijriAdjustment'];
+    hijriAdjustment = rawHijriAdjustment is int
+        ? rawHijriAdjustment.clamp(-2, 2)
+        : 0;
+    final rawImsakMinutes = j['imsakMinutes'];
+    imsakMinutes = rawImsakMinutes is int
+        ? rawImsakMinutes.clamp(0, 30)
+        : 10;
+    final rawSuhurMinutes = j['suhurMinutes'];
+    suhurMinutes = rawSuhurMinutes is int
+        ? rawSuhurMinutes.clamp(5, 180)
+        : 45;
+    suhurAlert = j['suhurAlert'] is bool ? j['suhurAlert'] as bool : false;
+    final rawReminders = j['azkarReminders'];
+    azkarReminders = <String, int>{
+      if (rawReminders is Map)
+        for (final entry in rawReminders.entries)
+          if (entry.key is String && entry.value is int &&
+              (entry.value as int) >= 0 && (entry.value as int) < 1440)
+            entry.key as String: entry.value as int,
+    };
     voices = (j['voices'] as List? ?? [])
         .map((v) => Voice.fromJson(Map<String, dynamic>.from(v as Map)))
         .toList();
     for (final p in Salat.values) {
-      selectedVoices[p] = j['selectedVoices']?[p.name] as String?;
-      offsets[p] = j['offsets']?[p.name] ?? 0;
-      alerts[p] = j['alerts']?[p.name] ?? false;
-      reminders[p] = j['reminders']?[p.name] ?? false;
+      final selectedVoice = j['selectedVoices'] is Map
+          ? (j['selectedVoices'] as Map)[p.name]
+          : null;
+      selectedVoices[p] = selectedVoice is String ? selectedVoice : null;
+      final rawOffset =
+          j['offsets'] is Map ? (j['offsets'] as Map)[p.name] : null;
+      offsets[p] = rawOffset is int ? rawOffset.clamp(-30, 30) : 0;
+      final rawAlert =
+          j['alerts'] is Map ? (j['alerts'] as Map)[p.name] : null;
+      alerts[p] = rawAlert is bool ? rawAlert : false;
+      final rawReminder =
+          j['reminders'] is Map ? (j['reminders'] as Map)[p.name] : null;
+      reminders[p] = rawReminder is bool ? rawReminder : false;
     }
   }
 }
