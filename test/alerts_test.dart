@@ -43,12 +43,12 @@ void main() {
         .where((event) => event.salawat), isEmpty);
   });
 
-  test('salawat interval accepts only the three supported repeat choices', () {
-    for (final interval in [5, 10, 15]) {
+  test('salawat interval accepts presets and custom values from 1 to 1440 minutes', () {
+    for (final interval in [1, 5, 10, 15, 20, 30, 3, 7, 60, 1440]) {
       final settings = Settings()..salawatIntervalMinutes = interval;
       expect(salawatIntervalFor(settings), interval);
     }
-    for (final interval in [-1, 0, 1, 7, 30, 1440]) {
+    for (final interval in [-1, 0, 1441, 10000]) {
       final settings = Settings()..salawatIntervalMinutes = interval;
       expect(salawatIntervalFor(settings), 5);
     }
