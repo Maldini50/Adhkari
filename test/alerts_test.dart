@@ -54,6 +54,18 @@ void main() {
     }
   });
 
+  test('custom salawat intervals survive settings serialization and are bounded on load', () {
+    final original = Settings()..salawatIntervalMinutes = 37;
+    final restored = Settings()..load(original.toJson());
+    expect(restored.salawatIntervalMinutes, 37);
+
+    final maximum = Settings()..load({'salawatIntervalMinutes': 1440});
+    expect(maximum.salawatIntervalMinutes, 1440);
+
+    final invalid = Settings()..load({'salawatIntervalMinutes': 1441});
+    expect(invalid.salawatIntervalMinutes, 5);
+  });
+
   test('salawat phrase selection is bounded and follows app language', () {
     final arabic = Settings()
       ..language = 'ar'
