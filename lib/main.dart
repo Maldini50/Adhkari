@@ -759,7 +759,7 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
                             Icons.touch_app_outlined,
                             Icons.calendar_month_outlined,
                             Icons.calculate_outlined,
-                            Icons.mosque_outlined,
+                            Icons.account_balance_outlined,
                             Icons.auto_stories_outlined,
                             Icons.format_list_numbered,
                             Icons.nights_stay_outlined,
@@ -790,7 +790,7 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
               ),
             ),
             child: Row(children: [
-              const Icon(Icons.mosque_outlined, color: Color(0xffe2c98e), size: 38),
+              const Icon(Icons.account_balance_outlined, color: Color(0xffe2c98e), size: 38),
               const SizedBox(width: 14),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(tr('كل عباداتك في مكان واحد', 'Your worship, organized'), style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
