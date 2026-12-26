@@ -213,7 +213,39 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> _ensureDefaultAdhan() async {
+    // A fresh Android install previously had no adhan recording selected, so
+    // enabled prayer alerts silently fell back to the generic system chime.
+    // Add one openly licensed CC0 recording only when the user has not added
+    // or selected any sound of their own. Existing choices are never replaced.
+    if (!Platform.isAndroid ||
+        s.voices.isNotEmpty ||
+        s.selectedVoices.values.any((voice) => voice != null)) {
+      return;
+    }
+    try {
+      final voice = await voiceLibrary.downloadCommonsStarter(
+        'الأذان الافتراضي (CC0)',
+        'Adhan.ogg',
+      );
+      s.voices.add(voice);
+      for (final prayer in Salat.values) {
+        s.selectedVoices[prayer] = voice.id;
+      }
+      await widget.store.save(s);
+      debugPrint('Default CC0 adhan installed and selected.');
+    } catch (error) {
+      // Offline first launch must not prevent text prayer reminders.
+      debugPrint('Default adhan download unavailable: $error');
+    }
+  }
+
   Future<void> refreshAlerts() async {
+    try {
+      await _ensureDefaultAdhan();
+    } catch (_) {
+      // Keep scheduling text reminders even if optional audio setup fails.
+    }
     try {
       await publishPrayerWidget(s);
     } catch (_) {
@@ -221,8 +253,8 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
     }
     try {
       await widget.alerts.schedule(s);
-    } catch (_) {
-      /* permissions may have changed */
+    } catch (error) {
+      debugPrint('Prayer notification scheduling failed: $error');
     }
   }
 
