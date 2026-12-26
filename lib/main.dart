@@ -1756,7 +1756,7 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
                               children: [
                                 Text(tr('صلِّ على محمد ﷺ', 'Send blessings upon Muhammad ﷺ'),
                                     style: Theme.of(ctx).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                                Text(tr('ابدأ جلسة تذكير الآن، وتتوقف تلقائيًا بعد المدة.', 'Start a reminder session now; it stops automatically when time is up.')),
+                                Text(tr('ابدأ جلسة تذكير الآن، وتستمر 24 ساعة ثم تتوقف تلقائيًا.', 'Start a reminder session now; it runs for 24 hours, then stops automatically.')),
                               ],
                             )),
                             Icon(
@@ -1780,7 +1780,7 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
                               prefixIcon: Icon(Icons.repeat_rounded),
                             ),
                             items: [
-                              for (final minutes in [1, 2, 5, 10, 15])
+                              for (final minutes in [5, 10, 15])
                                 DropdownMenuItem(
                                   value: minutes,
                                   child: Text(tr('كل $minutes دقيقة', 'Every $minutes minutes')),
@@ -1793,32 +1793,9 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
                             },
                           ),
                           const SizedBox(height: 14),
-                          Text(tr('الجلسة تستمر قد إيه؟', 'How long should the session last?'),
-                              style: Theme.of(ctx).textTheme.labelLarge),
-                          const SizedBox(height: 8),
-                          DropdownButtonFormField<int>(
-                            value: s.salawatRepeatMinutes,
-                            isExpanded: true,
-                            decoration: InputDecoration(
-                              border: const OutlineInputBorder(),
-                              prefixIcon: const Icon(Icons.hourglass_bottom_rounded),
-                              helperText: tr(
-                                'بعد انتهاء المدة، التذكيرات تتوقف تلقائيًا.',
-                                'Reminders stop automatically when the duration ends.',
-                              ),
-                            ),
-                            items: [
-                              for (final minutes in [5, 10, 15, 20, 25, 30])
-                                DropdownMenuItem(
-                                  value: minutes,
-                                  child: Text(tr('$minutes دقائق', '$minutes minutes')),
-                                ),
-                            ],
-                            onChanged: (value) async {
-                              if (value == null) return;
-                              s.salawatRepeatMinutes = value;
-                              await changed();
-                            },
+                          Text(
+                            tr('مدة التذكير ثابتة لمدة 24 ساعة من وقت البدء.', 'The reminder session always lasts 24 hours from the start.'),
+                            style: Theme.of(ctx).textTheme.bodySmall,
                           ),
                           const SizedBox(height: 12),
                           Text(tr('صيغة الإشعار', 'Notification wording'),
@@ -1872,9 +1849,9 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
                                   await widget.alerts.exactPermission();
                                   s.salawatReminderEnabled = true;
                                   s.salawatSessionEndMillis =
-                                      DateTime.now().add(Duration(minutes: s.salawatRepeatMinutes)).millisecondsSinceEpoch;
+                                      DateTime.now().add(const Duration(hours: 24)).millisecondsSinceEpoch;
                                   await changed();
-                                  message(tr('بدأت جلسة الصلاة على النبي ﷺ، وستتوقف تلقائيًا.', 'Salawat reminder session started and will stop automatically.'));
+                                  message(tr('بدأت جلسة الصلاة على النبي ﷺ لمدة 24 ساعة.', 'The 24-hour salawat reminder session has started.'));
                                 },
                                 icon: const Icon(Icons.play_arrow_rounded),
                                 label: Text(tr('ابدأ التذكير الآن', 'Start reminders now')),
