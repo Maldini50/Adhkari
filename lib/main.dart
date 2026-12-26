@@ -186,6 +186,7 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
   BuildContext get ui => navKey.currentContext!;
   int tab = 0;
   Timer? timer;
+  Future<void>? _defaultAdhanSetup;
   @override
   void initState() {
     super.initState();
@@ -213,7 +214,20 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _ensureDefaultAdhan() async {
+  Future<void> _ensureDefaultAdhan() {
+    // initState and lifecycle resume can request a refresh at nearly the same
+    // time. Share one download so the first launch cannot create duplicate
+    // recordings or race while saving the selected voice.
+    final pending = _defaultAdhanSetup;
+    if (pending != null) return pending;
+    final work = _installDefaultAdhan();
+    _defaultAdhanSetup = work;
+    return work.whenComplete(() {
+      if (identical(_defaultAdhanSetup, work)) _defaultAdhanSetup = null;
+    });
+  }
+
+  Future<void> _installDefaultAdhan() async {
     // A fresh Android install previously had no adhan recording selected, so
     // enabled prayer alerts silently fell back to the generic system chime.
     // Add one openly licensed CC0 recording only when the user has not added
@@ -224,10 +238,23 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
       return;
     }
     try {
+      // Ensure the provider has granted access to the app's sound directory
+      // before a notification channel is created with a content URI.
+      await voiceLibrary.prepare();
+      // The user may have selected/imported a sound while setup was waiting.
+      if (s.voices.isNotEmpty ||
+          s.selectedVoices.values.any((voice) => voice != null)) {
+        return;
+      }
       final voice = await voiceLibrary.downloadCommonsStarter(
         'الأذان الافتراضي (CC0)',
         'Adhan.ogg',
       );
+      if (s.voices.isNotEmpty ||
+          s.selectedVoices.values.any((selected) => selected != null)) {
+        await voiceLibrary.remove(voice);
+        return;
+      }
       s.voices.add(voice);
       for (final prayer in Salat.values) {
         s.selectedVoices[prayer] = voice.id;
