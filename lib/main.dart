@@ -1795,6 +1795,13 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
                             tr('التذكير يتكرر يوميًا حتى تضغط على إيقاف التذكير.', 'Reminders repeat every day until you press Stop reminders.'),
                             style: Theme.of(ctx).textTheme.bodySmall,
                           ),
+                          const SizedBox(height: 6),
+                          Text(
+                            tr('ملحوظة: قد يتأخر الإشعار عن الفاصل المحدد بسبب وضع توفير البطارية أو قيود النظام.', 'Note: Battery saver and Android system restrictions may delay notifications beyond the selected interval.'),
+                            style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                                  color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                                ),
+                          ),
                           const SizedBox(height: 12),
                           Text(tr('صيغة الإشعار', 'Notification wording'),
                               style: Theme.of(ctx).textTheme.labelLarge),
@@ -1825,7 +1832,7 @@ class _AdhKariState extends State<AdhKari> with WidgetsBindingObserver {
                                 onPressed: () async {
                                   s.salawatReminderEnabled = false;
                                   await changed();
-                                  message(tr('تم إيقاف التذكير.', 'Reminder session stopped.'));
+                                  message(tr('تم إيقاف التذكير.', 'Reminders stopped.'));
                                 },
                                 icon: const Icon(Icons.stop_circle_outlined),
                                 label: Text(tr('إيقاف التذكير', 'Stop reminders')),
