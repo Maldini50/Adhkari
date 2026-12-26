@@ -101,16 +101,7 @@ void main() {
     expect(state.readPages[dayKey(DateTime.now())], contains(1));
     state.dispose();
   });
-}
 
-class MemorySections extends LocalStore {
-  final values = <String, String>{};
-  @override
-  Future<String?> readSection(String name) async => values[name];
-  @override
-  Future<void> writeSection(String name, String json) async {
-    values[name] = json;
-  }
   test('online recitation falls back to valid medium quality URL', () {
     expect(
       mp3QuranAudioUri({
@@ -140,5 +131,15 @@ class MemorySections extends LocalStore {
       isNull,
     );
   });
+}
+
+class MemorySections extends LocalStore {
+  final values = <String, String>{};
+  @override
+  Future<String?> readSection(String name) async => values[name];
+  @override
+  Future<void> writeSection(String name, String json) async {
+    values[name] = json;
+  }
 
 }
