@@ -1,5 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:adhkari/quran_playlists.dart';
+import 'package:adhkari/store.dart';
+
+class MemoryPlaylistStore extends LocalStore {
+  final data = <String, String>{};
+  @override
+  Future<String?> readSection(String name) async => data[name];
+  @override
+  Future<void> writeSection(String name, String json) async {
+    data[name] = json;
+  }
+}
 
 void main() {
   group('QuranPlaylist', () {
@@ -22,6 +33,32 @@ void main() {
       final p = QuranPlaylist.fromJson({'version': 1, 'id': 'x', 'name': '  Evening  ', 'surahs': [36, 55]});
       expect(p.name, 'Evening');
       expect(QuranPlaylist.fromJson(p.toJson()).surahs, [36, 55]);
+    });
+
+    test('local library persists and restores ordered playlists', () async {
+      final store = MemoryPlaylistStore();
+      const original = [
+        QuranPlaylist(id: 'morning', name: 'Morning', surahs: [1, 36, 55]),
+        QuranPlaylist(id: 'night', name: 'Night', surahs: [18, 67]),
+      ];
+      final library = QuranPlaylistLibrary(store);
+      await library.save(original);
+      final restored = await QuranPlaylistLibrary(store).load();
+      expect(restored.map((p) => p.toJson()).toList(),
+          original.map((p) => p.toJson()).toList());
+    });
+
+    test('rejects corrupt library and duplicate playlist IDs', () async {
+      final store = MemoryPlaylistStore();
+      store.data['quranPlaylists'] = '{"version":2,"items":[]}';
+      expect(() => QuranPlaylistLibrary(store).load(), throwsFormatException);
+      expect(
+        () => QuranPlaylistLibrary(store).save(const [
+          QuranPlaylist(id: 'same', name: 'One', surahs: [1]),
+          QuranPlaylist(id: 'same', name: 'Two', surahs: [2]),
+        ]),
+        throwsFormatException,
+      );
     });
 
     test('rejects invalid IDs, names, surahs and duplicate surahs', () {
