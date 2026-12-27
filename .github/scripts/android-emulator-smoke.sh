@@ -29,8 +29,8 @@ package_ready=0
 for attempt in $(seq 1 180); do
   package_service="$(adb shell service check package 2>/dev/null | tr -d '\r' || true)"
   settings_service="$(adb shell service check settings 2>/dev/null | tr -d '\r' || true)"
-  if [[ "$package_service" == *"found"* ]] &&
-     [[ "$settings_service" == *"found"* ]] &&
+  if [[ "$package_service" == *": found" ]] &&
+     [[ "$settings_service" == *": found" ]] &&
      adb shell cmd package list packages >/dev/null 2>&1; then
     package_ready=1
     break
